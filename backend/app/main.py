@@ -1,0 +1,91 @@
+"""
+PlotBranch Backend - FastAPI Application
+"""
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import settings
+from app.database import Base, engine
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Application lifespan events: startup and shutdown
+    """
+    # Startup
+    logger.info("Starting PlotBranch Backend")
+    logger.info(f"Environment: {settings.ENVIRONMENT}")
+    logger.info(f"Debug: {settings.DEBUG}")
+
+    # Create database tables if they don't exist
+    Base.metadata.create_all(bind=engine)
+
+    yield
+
+    # Shutdown
+    logger.info("Shutting down PlotBranch Backend")
+
+
+# Create FastAPI application
+app = FastAPI(
+    title="PlotBranch API",
+    description="AI-powered story management platform",
+    version="0.0.1",
+    lifespan=lifespan,
+)
+
+# CORS Middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# Include API routes
+from app.routes import auth, chapters, projects, ai
+
+app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
+app.include_router(projects.router, prefix="/api/projects", tags=["projects"])
+app.include_router(chapters.router, prefix="/api/chapters", tags=["chapters"])
+app.include_router(ai.router, tags=["ai"])
+
+
+@app.get("/")
+async def root():
+    """Root endpoint"""
+    return {
+        "message": "PlotBranch API",
+        "version": "0.0.1",
+        "docs": "/docs",
+        "openapi": "/openapi.json",
+    }
+
+
+@app.get("/health")
+async def health_check():
+    """Health check endpoint"""
+    return {
+        "status": "ok",
+        "environment": settings.ENVIRONMENT,
+    }
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        "app.main:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=settings.DEBUG,
+    )

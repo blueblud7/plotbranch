@@ -1,0 +1,176 @@
+# Environment variables
+.env
+.env.local
+.env.*.local
+.env.prod
+
+# Frontend (Next.js)
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/dist/
+frontend/.turbo/
+frontend/.env.local
+frontend/.env.*.local
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/.pnp
+frontend/.pnp.js
+frontend/coverage/
+
+# Backend (Python)
+backend/__pycache__/
+backend/*.py[cod]
+backend/*$py.class
+backend/*.so
+backend/.Python
+backend/build/
+backend/develop-eggs/
+backend/dist/
+backend/downloads/
+backend/eggs/
+backend/.eggs/
+backend/lib/
+backend/lib64/
+backend/parts/
+backend/sdist/
+backend/var/
+backend/wheels/
+backend/pip-wheel-metadata/
+backend/share/python-wheels/
+backend/*.egg-info/
+backend/.installed.cfg
+backend/*.egg
+backend/MANIFEST
+backend/.pytest_cache/
+backend/.mypy_cache/
+backend/.dmypy.json
+backend/dmypy.json
+backend/.pyre/
+backend/venv/
+backend/.venv/
+backend/env/
+backend/.idea/
+backend/.vscode/
+backend/*.swp
+backend/*.swo
+
+# Alembic
+backend/alembic/versions/__pycache__/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+/pgdata/
+/postgres_data/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+.project
+.pydevproject
+.settings/
+*.sublime-project
+*.sublime-workspace
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Docker
+.dockerignore
+docker-compose.override.yml
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+lerna-debug.log*
+
+# Testing
+coverage/
+.nyc_output/
+htmlcov/
+.coverage
+.pytest_cache/
+.rspec_examples.txt
+
+# Temp files
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+
+# Node/npm
+.npm
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Misc
+.cache/
+.parcel-cache/
+.next/
+.nuxt/
+dist/
+.cache/
+.vuepress/dist/
+.serverless/
+.fusebox/
+.dynamodb/
+.tern-port
+*.tsbuildinfo
+
+# Backup files
+*.backup
+*.bak~
+
+# Runtime files
+pid/
+*.pid
+*.pid.lock
+
+# Output files
+output.txt
+result.log
+
+# IDE specific
+.editorconfig
+*.sublime-project
+*.sublime-workspace
+
+# Pre-commit
+.pre-commit-config.yaml
+
+# Secrets
+secrets.json
+credentials.json
+apikeys.json
+
+# Temporary
+.tmp/
+.temp/
+*.swp
+*~
+
+# OS files
+.AppleDouble
+.LSOverride
+
+# CI/CD
+.circleci/
+.travis.yml
+.github/workflows/secrets*
