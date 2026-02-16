@@ -3,14 +3,41 @@ Database configuration and session management
 """
 
 import logging
+import uuid as uuid_lib
+from typing import Optional
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, TypeDecorator, String
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
 from app.config import settings
 
 logger = logging.getLogger(__name__)
+
+
+class GUID(TypeDecorator):
+    """Platform-independent GUID type that uses CHAR(32) on all databases and converts
+    Python uuid.UUID objects to/from string for storage."""
+
+    impl = String
+    cache_ok = True
+
+    def load_dialect_impl(self, dialect):
+        return dialect.type_descriptor(String(32))
+
+    def process_bind_param(self, value: Optional[uuid_lib.UUID], dialect) -> Optional[str]:
+        if value is None:
+            return value
+        elif isinstance(value, uuid_lib.UUID):
+            return value.hex
+        else:
+            return uuid_lib.UUID(value).hex
+
+    def process_result_value(self, value: Optional[str], dialect) -> Optional[uuid_lib.UUID]:
+        if value is None:
+            return value
+        else:
+            return uuid_lib.UUID(value)
 
 # Create database engine
 engine = create_engine(
@@ -53,13 +80,14 @@ def get_db():
 def receive_connect(dbapi_conn, connection_record):
     """Configure database connection on connect"""
     # Enable pgvector extension if using PostgreSQL
-    cursor = dbapi_conn.cursor()
-    try:
-        cursor.execute("CREATE EXTENSION IF NOT EXISTS vector")
-        cursor.execute("CREATE EXTENSION IF NOT EXISTS uuid-ossp")
-    except Exception as e:
-        logger.debug(f"Could not create extensions: {e}")
-    cursor.close()
+    if settings.DATABASE_URL.startswith("postgresql://"):
+        cursor = dbapi_conn.cursor()
+        try:
+            cursor.execute("CREATE EXTENSION IF NOT EXISTS vector")
+            cursor.execute("CREATE EXTENSION IF NOT EXISTS uuid-ossp")
+        except Exception as e:
+            logger.debug(f"Could not create extensions: {e}")
+        cursor.close()
 
 
 def init_db():

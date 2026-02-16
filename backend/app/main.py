@@ -24,8 +24,11 @@ async def lifespan(app: FastAPI):
     logger.info(f"Environment: {settings.ENVIRONMENT}")
     logger.info(f"Debug: {settings.DEBUG}")
 
-    # Create database tables if they don't exist
-    Base.metadata.create_all(bind=engine)
+    # Create database tables if they don't exist (skip for SQLite UUID compatibility)
+    if not settings.DATABASE_URL.startswith("sqlite://"):
+        Base.metadata.create_all(bind=engine)
+    else:
+        logger.info("Skipping table creation for SQLite (UUID type compatibility)")
 
     yield
 
@@ -52,10 +55,11 @@ app.add_middleware(
 
 
 # Include API routes
-from app.routes import auth, chapters, projects, ai
+from app.routes import auth, chapters, projects, branches, ai
 
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(projects.router, prefix="/api/projects", tags=["projects"])
+app.include_router(branches.router, prefix="/api/branches", tags=["branches"])
 app.include_router(chapters.router, prefix="/api/chapters", tags=["chapters"])
 app.include_router(ai.router, tags=["ai"])
 

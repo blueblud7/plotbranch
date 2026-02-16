@@ -10,8 +10,8 @@ from passlib.context import CryptContext
 
 from app.config import settings
 
-# Password hashing
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# Password hashing (using pbkdf2_sha256 for SQLite compatibility, bcrypt requires specific version)
+pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 
 
 def hash_password(password: str) -> str:

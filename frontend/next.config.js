@@ -45,20 +45,7 @@ const nextConfig = {
 
   // Webpack configuration
   webpack: (config, { isServer }) => {
-    // Optimizations
-    if (!isServer) {
-      config.optimization.splitChunks.cacheGroups = {
-        ...config.optimization.splitChunks.cacheGroups,
-        default: false,
-        vendors: false,
-        // Vendor chunk
-        vendor: {
-          filename: 'chunks/vendor.js',
-          chunks: 'all',
-          test: /node_modules/,
-        },
-      };
-    }
+    // Skip webpack optimization customization
     return config;
   },
 

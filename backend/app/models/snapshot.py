@@ -5,11 +5,11 @@ Snapshot Model - Chapter snapshots and version history
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, UUID
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import JSON
 from sqlalchemy.orm import relationship
 
-from app.database import Base
+from app.database import Base, GUID
 
 
 class Snapshot(Base):
@@ -31,18 +31,18 @@ class Snapshot(Base):
     __tablename__ = "snapshots"
 
     # Primary Key
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id = Column(GUID(), primary_key=True, default=uuid4)
 
     # Foreign Keys
-    chapter_id = Column(UUID(as_uuid=True), ForeignKey("chapters.id", ondelete="CASCADE"), nullable=False, index=True)
-    branch_id = Column(UUID(as_uuid=True), ForeignKey("branches.id", ondelete="CASCADE"), nullable=False)
-    project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    chapter_id = Column(GUID(), ForeignKey("chapters.id", ondelete="CASCADE"), nullable=False, index=True)
+    branch_id = Column(GUID(), ForeignKey("branches.id", ondelete="CASCADE"), nullable=False)
+    project_id = Column(GUID(), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
 
     # Fields
     trigger_type = Column(String(50), nullable=False)  # auto_wordcount, auto_event, manual, branch_point
     content_json = Column(JSON, nullable=False)
     word_count = Column(Integer, nullable=True)
-    metadata = Column(JSON, nullable=False, default={})
+    snapshot_metadata = Column(JSON, nullable=False, default={}, name="metadata")
 
     # Timestamps
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)

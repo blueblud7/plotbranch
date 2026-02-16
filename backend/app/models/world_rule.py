@@ -5,11 +5,10 @@ WorldRule Model - World building rules and settings
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import Column, DateTime, ForeignKey, String, Text, UUID
-from sqlalchemy.dialects.postgresql import VECTOR
+from sqlalchemy import Column, DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import relationship
 
-from app.database import Base
+from app.database import Base, GUID
 
 
 class WorldRule(Base):
@@ -31,16 +30,16 @@ class WorldRule(Base):
     __tablename__ = "world_rules"
 
     # Primary Key
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id = Column(GUID(), primary_key=True, default=uuid4)
 
     # Foreign Keys
-    project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    project_id = Column(GUID(), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
 
     # Fields
     category = Column(String(50), nullable=False)  # magic_system, geography, history, etc.
     title = Column(String(255), nullable=True)
     rule_text = Column(Text, nullable=False)
-    embedding = Column(VECTOR(1536), nullable=True)  # Claude embeddings
+    embedding = Column(Text, nullable=True)  # Claude embeddings (stored as JSON string for SQLite compatibility)
 
     # Timestamps
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)

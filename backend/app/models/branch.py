@@ -5,10 +5,10 @@ Branch Model - Git-like branches for projects
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UUID
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 
-from app.database import Base
+from app.database import Base, GUID
 
 
 class Branch(Base):
@@ -37,11 +37,11 @@ class Branch(Base):
     __tablename__ = "branches"
 
     # Primary Key
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id = Column(GUID(), primary_key=True, default=uuid4)
 
     # Foreign Keys
-    project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
-    parent_branch_id = Column(UUID(as_uuid=True), ForeignKey("branches.id", ondelete="SET NULL"), nullable=True)
+    project_id = Column(GUID(), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    parent_branch_id = Column(GUID(), ForeignKey("branches.id", ondelete="SET NULL"), nullable=True)
 
     # Fields
     name = Column(String(255), nullable=False)

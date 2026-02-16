@@ -5,11 +5,11 @@ AICheck Model - AI consistency check results
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UUID
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSON
 from sqlalchemy.orm import relationship
 
-from app.database import Base
+from app.database import Base, GUID
 
 
 class AICheck(Base):
@@ -36,17 +36,17 @@ class AICheck(Base):
     __tablename__ = "ai_checks"
 
     # Primary Key
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id = Column(GUID(), primary_key=True, default=uuid4)
 
     # Foreign Keys
-    chapter_id = Column(UUID(as_uuid=True), ForeignKey("chapters.id", ondelete="CASCADE"), nullable=False, index=True)
-    project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    chapter_id = Column(GUID(), ForeignKey("chapters.id", ondelete="CASCADE"), nullable=False, index=True)
+    project_id = Column(GUID(), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
 
     # Fields
     check_type = Column(String(50), nullable=False)  # character_consistency, world_rule_violation, etc.
     severity = Column(String(20), nullable=False, default="info")  # info, warning, error
     entity_type = Column(String(50), nullable=True)  # character, world_rule, etc.
-    entity_id = Column(UUID(as_uuid=True), nullable=True)
+    entity_id = Column(GUID(), nullable=True)
     entity_name = Column(String(255), nullable=True)
 
     # Content

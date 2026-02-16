@@ -14,7 +14,7 @@ from app.services.auth_service import AuthService
 router = APIRouter()
 
 
-@router.post("/signup", response_model=TokenResponse)
+@router.post("/signup", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 async def signup(user_create: UserCreate, db: Session = Depends(get_db)):
     """
     User registration endpoint
@@ -25,8 +25,8 @@ async def signup(user_create: UserCreate, db: Session = Depends(get_db)):
     """
     try:
         user = AuthService.register_user(db, user_create)
-        token = AuthService.create_token(user)
-        return token
+        token_response = AuthService.create_token(user)
+        return token_response
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

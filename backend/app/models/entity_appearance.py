@@ -5,10 +5,10 @@ EntityAppearance Model - Track entity mentions in chapters
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UUID
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 
-from app.database import Base
+from app.database import Base, GUID
 
 
 class EntityAppearance(Base):
@@ -31,15 +31,15 @@ class EntityAppearance(Base):
     __tablename__ = "entity_appearances"
 
     # Primary Key
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id = Column(GUID(), primary_key=True, default=uuid4)
 
     # Foreign Keys
-    project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
-    chapter_id = Column(UUID(as_uuid=True), ForeignKey("chapters.id", ondelete="CASCADE"), nullable=False, index=True)
+    project_id = Column(GUID(), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    chapter_id = Column(GUID(), ForeignKey("chapters.id", ondelete="CASCADE"), nullable=False, index=True)
 
     # Fields
     entity_type = Column(String(50), nullable=False)  # character, location, item, organization
-    entity_id = Column(UUID(as_uuid=True), nullable=True)  # Linked to Character.id or Location.id
+    entity_id = Column(GUID(), nullable=True)  # Linked to Character.id or Location.id
     entity_name = Column(String(255), nullable=False)
 
     # Metadata

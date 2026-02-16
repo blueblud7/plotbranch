@@ -5,10 +5,10 @@ User Model - PlotBranch Users
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import Boolean, Column, DateTime, String, UUID
+from sqlalchemy import Boolean, Column, DateTime, String
 from sqlalchemy.orm import relationship
 
-from app.database import Base
+from app.database import Base, GUID
 
 
 class User(Base):
@@ -33,7 +33,7 @@ class User(Base):
     __tablename__ = "users"
 
     # Primary Key
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id = Column(GUID(), primary_key=True, default=uuid4)
 
     # Fields
     email = Column(String(255), unique=True, nullable=False, index=True)

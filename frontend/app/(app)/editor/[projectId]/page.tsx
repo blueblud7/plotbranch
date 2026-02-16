@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { projectsApi, chaptersApi } from '@/lib/api-client';
+import { projectsApi, chaptersApi, branchesApi } from '@/lib/api-client';
 import { useAuthStore } from '@/lib/store/authStore';
 import Editor from '@/components/editor/Editor';
 import BranchPanel from '@/components/editor/BranchPanel';
@@ -35,7 +35,8 @@ export default function EditorPage() {
   const router = useRouter();
   const params = useParams();
   const projectId = params.projectId as string;
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, user, token } = useAuthStore();
+  const [mounted, setMounted] = useState(false);
 
   const [project, setProject] = useState<Project | null>(null);
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -44,20 +45,40 @@ export default function EditorPage() {
   const [currentBranch, setCurrentBranch] = useState<Branch | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Hydration fix: Only render after mounting
   useEffect(() => {
-    if (!isAuthenticated) {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
+
+    if (!isAuthenticated || !user || !token) {
       router.push('/login');
       return;
     }
 
     loadProject();
-  }, [isAuthenticated, projectId, router]);
+  }, [mounted, isAuthenticated, projectId, router, user, token]);
 
   const loadProject = async () => {
     try {
-      const response = await projectsApi.getProject(projectId);
-      setProject(response.data);
+      const projectResponse = await projectsApi.getProject(projectId);
+      setProject(projectResponse.data);
+
+      // Load branches for this project
+      const branchesResponse = await branchesApi.listProjectBranches(projectId);
+      setBranches(branchesResponse.data);
+
+      // Load chapters from first branch if exists
+      if (branchesResponse.data.length > 0) {
+        const firstBranch = branchesResponse.data[0];
+        setCurrentBranch(firstBranch);
+        const chaptersResponse = await chaptersApi.listBranchChapters(firstBranch.id);
+        setChapters(chaptersResponse.data);
+      }
     } catch (error) {
+      console.error('Error loading project:', error);
       toast.error('프로젝트를 불러올 수 없습니다');
       router.push('/dashboard');
     } finally {
@@ -126,6 +147,10 @@ export default function EditorPage() {
     });
     return text.trim();
   };
+
+  if (!mounted) {
+    return null;
+  }
 
   if (!isAuthenticated) {
     return <div className="flex items-center justify-center min-h-screen">로딩 중...</div>;

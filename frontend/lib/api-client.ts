@@ -67,6 +67,21 @@ export const projectsApi = {
   deleteProject: (projectId: string) => apiClient.delete(`/api/projects/${projectId}`),
 };
 
+export const branchesApi = {
+  createBranch: (data: { project_id: string; name: string; description?: string; parent_branch_id?: string; is_main?: boolean }) =>
+    apiClient.post("/api/branches", data),
+
+  listProjectBranches: (projectId: string) =>
+    apiClient.get(`/api/branches/project/${projectId}`),
+
+  getBranch: (branchId: string) => apiClient.get(`/api/branches/${branchId}`),
+
+  updateBranch: (branchId: string, data: Partial<{ name: string; description: string; is_main: boolean }>) =>
+    apiClient.put(`/api/branches/${branchId}`, data),
+
+  deleteBranch: (branchId: string) => apiClient.delete(`/api/branches/${branchId}`),
+};
+
 export const chaptersApi = {
   createChapter: (data: { branch_id: string; title: string; content_json?: Record<string, any> }) =>
     apiClient.post("/api/chapters", data),

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
-import { chaptersApi } from '@/lib/api-client';
+import { chaptersApi, branchesApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 
 interface Branch {
@@ -46,6 +46,25 @@ export default function BranchPanel({
     onSelectBranch(branchId);
   };
 
+  const handleCreateBranch = async () => {
+    const branchName = prompt('브랜치 이름을 입력하세요:');
+    if (!branchName) return;
+
+    try {
+      await branchesApi.createBranch({
+        project_id: projectId,
+        name: branchName,
+        is_main: false,
+      });
+      toast.success('브랜치가 생성되었습니다');
+      // Refresh branches list
+      const response = await branchesApi.listProjectBranches(projectId);
+      onBranchesChange(response.data);
+    } catch (error) {
+      toast.error('브랜치 생성 실패');
+    }
+  };
+
   const handleCreateChapter = async (branchId: string) => {
     const title = prompt('챕터 제목을 입력하세요:');
     if (!title) return;
@@ -67,7 +86,10 @@ export default function BranchPanel({
       {/* Header */}
       <div className="p-4 border-b border-gray-200">
         <h2 className="font-semibold text-gray-900 mb-2">브랜치</h2>
-        <button className="w-full px-3 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition">
+        <button
+          onClick={handleCreateBranch}
+          className="w-full px-3 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition"
+        >
           + 신규 브랜치
         </button>
       </div>
