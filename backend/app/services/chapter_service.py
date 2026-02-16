@@ -37,11 +37,18 @@ class ChapterService:
     @staticmethod
     def create_chapter(db: Session, chapter_create: ChapterCreate) -> Chapter:
         """Create a new chapter"""
+        from app.models.branch import Branch
+
+        # Get the branch to access its project_id
+        branch = db.query(Branch).filter(Branch.id == chapter_create.branch_id).first()
+        if not branch:
+            raise ValueError("Branch not found")
+
         word_count = ChapterService.calculate_word_count(chapter_create.content_json)
 
         chapter = Chapter(
             branch_id=chapter_create.branch_id,
-            project_id=chapter_create.branch_id,  # Will be set properly
+            project_id=branch.project_id,
             title=chapter_create.title,
             order_index=chapter_create.order_index or 0,
             content_json=chapter_create.content_json,
