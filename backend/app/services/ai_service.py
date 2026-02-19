@@ -72,11 +72,17 @@ class AIService:
             response_text = message.content[0].text
             checks = AIService._parse_consistency_checks(response_text)
 
+            # Get chapter to retrieve project_id
+            chapter = db.query(Chapter).filter(Chapter.id == chapter_id).first()
+            if not chapter:
+                logger.error(f"Chapter {chapter_id} not found")
+                return []
+
             # Store checks in database
             for check in checks:
                 ai_check = AICheck(
                     chapter_id=chapter_id,
-                    project_id=None,  # Will be set by caller
+                    project_id=chapter.project_id,
                     check_type=check.get("check_type"),
                     severity=check.get("severity", "info"),
                     entity_type=check.get("entity_type"),

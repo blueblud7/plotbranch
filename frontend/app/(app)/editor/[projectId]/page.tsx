@@ -131,6 +131,18 @@ export default function EditorPage() {
     }
   };
 
+  const handleChapterRestore = async () => {
+    if (!currentChapter) return;
+
+    try {
+      const response = await chaptersApi.getChapter(currentChapter.id);
+      setCurrentChapter(response.data);
+      toast.success('스냅샷이 복원되었습니다');
+    } catch (error) {
+      toast.error('챕터 데이터 갱신 실패');
+    }
+  };
+
   const getChapterPlainText = (contentJson: Record<string, any>): string => {
     if (!contentJson || !contentJson.content) return '';
 
@@ -197,8 +209,7 @@ export default function EditorPage() {
           projectId={projectId}
           chapterId={currentChapter?.id}
           chapterContent={currentChapter ? getChapterPlainText(currentChapter.content_json) : ''}
-          characters={[]}
-          worldRules={[]}
+          onChapterRestore={handleChapterRestore}
         />
       </div>
     </div>

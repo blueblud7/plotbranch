@@ -80,6 +80,8 @@ class ChapterService:
         db: Session, chapter: Chapter, chapter_update: ChapterUpdate
     ) -> Chapter:
         """Update a chapter"""
+        old_word_count = chapter.word_count
+
         if chapter_update.title is not None:
             chapter.title = chapter_update.title
         if chapter_update.content_json is not None:
@@ -90,6 +92,14 @@ class ChapterService:
 
         db.commit()
         db.refresh(chapter)
+
+        # Auto-create snapshot if word count changed significantly
+        if chapter_update.content_json is not None:
+            from app.services.snapshot_service import SnapshotService
+            SnapshotService.auto_create_snapshot_if_needed(
+                db, chapter.id, old_word_count, chapter.word_count
+            )
+
         return chapter
 
     @staticmethod

@@ -105,4 +105,63 @@ export const aiApi = {
     apiClient.post("/api/ai/extract-entities", data),
 };
 
+export const charactersApi = {
+  createCharacter: (data: { project_id: string; name: string; aliases?: string; profile_json?: Record<string, any> }) =>
+    apiClient.post("/api/characters", data),
+
+  listProjectCharacters: (projectId: string) =>
+    apiClient.get(`/api/characters/project/${projectId}`),
+
+  getCharacter: (characterId: string) =>
+    apiClient.get(`/api/characters/${characterId}`),
+
+  updateCharacter: (characterId: string, data: Partial<{ name: string; aliases: string; profile_json: Record<string, any> }>) =>
+    apiClient.put(`/api/characters/${characterId}`, data),
+
+  deleteCharacter: (characterId: string) =>
+    apiClient.delete(`/api/characters/${characterId}`),
+};
+
+export const worldRulesApi = {
+  createWorldRule: (data: { project_id: string; category: string; title?: string; rule_text: string }) =>
+    apiClient.post("/api/world-rules", data),
+
+  listProjectWorldRules: (projectId: string) =>
+    apiClient.get(`/api/world-rules/project/${projectId}`),
+
+  getWorldRule: (worldRuleId: string) =>
+    apiClient.get(`/api/world-rules/${worldRuleId}`),
+
+  updateWorldRule: (worldRuleId: string, data: Partial<{ category: string; title: string; rule_text: string }>) =>
+    apiClient.put(`/api/world-rules/${worldRuleId}`, data),
+
+  deleteWorldRule: (worldRuleId: string) =>
+    apiClient.delete(`/api/world-rules/${worldRuleId}`),
+};
+
+export const snapshotsApi = {
+  createManualSnapshot: (data: { chapter_id: string; trigger_type?: string; metadata?: Record<string, any> }) =>
+    apiClient.post("/api/snapshots/manual", data),
+
+  listChapterSnapshots: (chapterId: string) =>
+    apiClient.get(`/api/snapshots/chapter/${chapterId}`),
+
+  getSnapshot: (snapshotId: string) =>
+    apiClient.get(`/api/snapshots/${snapshotId}`),
+
+  restoreSnapshot: (snapshotId: string) =>
+    apiClient.post(`/api/snapshots/${snapshotId}/restore`),
+};
+
+export const aiChecksApi = {
+  listChapterChecks: (chapterId: string, includeResolved: boolean = false) =>
+    apiClient.get(`/api/ai-checks/chapter/${chapterId}`, { params: { include_resolved: includeResolved } }),
+
+  getCheck: (checkId: string) =>
+    apiClient.get(`/api/ai-checks/${checkId}`),
+
+  resolveCheck: (checkId: string) =>
+    apiClient.put(`/api/ai-checks/${checkId}/resolve`),
+};
+
 export default apiClient;
