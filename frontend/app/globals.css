@@ -8,11 +8,13 @@ html {
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Dark mode base */
+.dark body {
+  @apply bg-gray-950 text-gray-100;
 }
 
 /* Focus styles */
@@ -42,6 +44,19 @@ textarea:focus-visible {
   background: #555;
 }
 
+/* Dark mode scrollbar */
+.dark ::-webkit-scrollbar-track {
+  background: #1f2937;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #4b5563;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #6b7280;
+}
+
 /* Typography */
 h1 {
   @apply text-3xl font-bold;
@@ -63,9 +78,17 @@ p {
   @apply text-gray-700;
 }
 
+.dark p {
+  @apply text-gray-300;
+}
+
 /* Links */
 a {
   @apply text-blue-600 hover:text-blue-700 transition;
+}
+
+.dark a {
+  @apply text-blue-400 hover:text-blue-300;
 }
 
 /* Buttons */
@@ -88,6 +111,12 @@ input:disabled,
 textarea:disabled,
 select:disabled {
   @apply bg-gray-100 cursor-not-allowed;
+}
+
+.dark input:disabled,
+.dark textarea:disabled,
+.dark select:disabled {
+  @apply bg-gray-800;
 }
 
 /* Line clamp utilities */

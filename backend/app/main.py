@@ -55,7 +55,7 @@ app.add_middleware(
 
 
 # Include API routes
-from app.routes import auth, chapters, projects, branches, ai, characters, world_rules, snapshots, ai_checks
+from app.routes import auth, chapters, projects, branches, ai, characters, world_rules, snapshots, ai_checks, ai_chat
 
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(projects.router, prefix="/api/projects", tags=["projects"])
@@ -66,6 +66,7 @@ app.include_router(world_rules.router, prefix="/api/world-rules", tags=["world-r
 app.include_router(snapshots.router, prefix="/api/snapshots", tags=["snapshots"])
 app.include_router(ai_checks.router, prefix="/api/ai-checks", tags=["ai-checks"])
 app.include_router(ai.router, tags=["ai"])
+app.include_router(ai_chat.router, tags=["ai-chat"])
 
 
 @app.get("/")

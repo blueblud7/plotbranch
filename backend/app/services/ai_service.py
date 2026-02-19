@@ -1,10 +1,10 @@
 """
-AI Service - Claude API integration for story consistency checks
+AI Service - Claude API integration for story consistency checks and writing assistant
 """
 
 import json
 import logging
-from typing import List, Optional
+from typing import Generator, List, Optional
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -13,6 +13,8 @@ from anthropic import Anthropic
 from app.config import settings
 from app.models.ai_check import AICheck
 from app.models.chapter import Chapter
+from app.models.character import Character
+from app.models.world_rule import WorldRule
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +23,116 @@ client = Anthropic()
 
 
 class AIService:
-    """AI consistency check service using Claude API"""
+    """AI consistency check and writing assistant service using Claude API"""
+
+    @staticmethod
+    def chat_stream(
+        db: Session,
+        project_id: str,
+        chapter_id: Optional[str],
+        chapter_content: str,
+        message: str,
+        action: Optional[str] = None,
+    ) -> Generator[str, None, None]:
+        """
+        Stream a chat response for writing assistance.
+
+        Args:
+            db: Database session
+            project_id: Current project ID
+            chapter_id: Current chapter ID
+            chapter_content: Current chapter text
+            message: User message
+            action: Optional quick action type
+
+        Yields:
+            SSE-formatted text chunks
+        """
+        if not settings.ANTHROPIC_API_KEY:
+            yield "data: API 키가 설정되지 않았습니다.\n\n"
+            yield "data: [DONE]\n\n"
+            return
+
+        try:
+            # Load project context
+            characters = db.query(Character).filter(
+                Character.project_id == project_id
+            ).all()
+            world_rules = db.query(WorldRule).filter(
+                WorldRule.project_id == project_id
+            ).all()
+
+            # Build system prompt
+            system_prompt = AIService._build_chat_system_prompt(
+                characters=characters,
+                world_rules=world_rules,
+                chapter_content=chapter_content,
+            )
+
+            # Build user message with action context
+            user_message = message
+            if action:
+                action_context = {
+                    "continue": "현재 글에 이어서 자연스럽게 다음 내용을 작성해주세요. 기존 문체와 분위기를 유지하세요.",
+                    "style_feedback": "현재 글의 문체를 분석하고, 강점과 개선할 점을 구체적으로 알려주세요.",
+                    "dialogue": "현재 챕터의 대화 부분을 분석하고, 더 자연스럽고 캐릭터에 맞는 대화를 제안해주세요.",
+                    "scene_description": "현재 장면의 배경, 분위기, 감각적 묘사를 더 풍부하게 만들어주세요.",
+                }
+                if action in action_context:
+                    user_message = f"[작업: {action_context[action]}]\n\n{message}"
+
+            # Stream response
+            with client.messages.stream(
+                model="claude-sonnet-4-5-20250929",
+                max_tokens=2000,
+                system=system_prompt,
+                messages=[
+                    {"role": "user", "content": user_message},
+                ],
+            ) as stream:
+                for text in stream.text_stream:
+                    yield f"data: {json.dumps({'text': text}, ensure_ascii=False)}\n\n"
+
+            yield "data: [DONE]\n\n"
+
+        except Exception as e:
+            logger.error(f"AI chat stream failed: {str(e)}")
+            yield f"data: {json.dumps({'text': f'오류가 발생했습니다: {str(e)}'}, ensure_ascii=False)}\n\n"
+            yield "data: [DONE]\n\n"
+
+    @staticmethod
+    def _build_chat_system_prompt(
+        characters: list,
+        world_rules: list,
+        chapter_content: str,
+    ) -> str:
+        """Build system prompt for chat with project context"""
+        parts = [
+            "당신은 소설 작가를 돕는 AI 글쓰기 어시스턴트입니다.",
+            "한국어로 대답하세요. 작가의 문체와 스타일을 존중하면서 도움을 제공하세요.",
+            "이어쓰기를 할 때는 기존 문체, 시점, 분위기를 유지하세요.",
+        ]
+
+        if characters:
+            char_info = []
+            for c in characters:
+                info = f"- {c.name}"
+                if c.profile_json:
+                    profile = c.profile_json if isinstance(c.profile_json, dict) else {}
+                    if profile.get("role"):
+                        info += f" ({profile['role']})"
+                char_info.append(info)
+            parts.append(f"\n등장인물:\n" + "\n".join(char_info))
+
+        if world_rules:
+            rule_info = [f"- [{r.category}] {r.title or ''}: {r.rule_text[:100]}" for r in world_rules]
+            parts.append(f"\n세계관 규칙:\n" + "\n".join(rule_info))
+
+        if chapter_content:
+            truncated = chapter_content[:2000]
+            parts.append(f"\n현재 작성 중인 챕터 내용:\n---\n{truncated}\n---")
+
+        return "\n".join(parts)
 
     @staticmethod
     def check_consistency(
@@ -33,30 +144,18 @@ class AIService:
     ) -> List[dict]:
         """
         Check chapter content for consistency with character and world rule settings
-
-        Args:
-            db: Database session
-            chapter_id: Chapter being checked
-            chapter_content: Plain text content of chapter
-            characters: List of character profiles
-            world_rules: List of world rules
-
-        Returns:
-            List of consistency check results
         """
         if not settings.ANTHROPIC_API_KEY:
             logger.warning("ANTHROPIC_API_KEY not set, skipping AI check")
             return []
 
         try:
-            # Build prompt
             prompt = AIService._build_consistency_check_prompt(
                 chapter_content,
                 characters,
                 world_rules,
             )
 
-            # Call Claude API
             message = client.messages.create(
                 model="claude-sonnet-4-5-20250929",
                 max_tokens=2000,
@@ -68,17 +167,14 @@ class AIService:
                 ],
             )
 
-            # Parse response
             response_text = message.content[0].text
             checks = AIService._parse_consistency_checks(response_text)
 
-            # Get chapter to retrieve project_id
             chapter = db.query(Chapter).filter(Chapter.id == chapter_id).first()
             if not chapter:
                 logger.error(f"Chapter {chapter_id} not found")
                 return []
 
-            # Store checks in database
             for check in checks:
                 ai_check = AICheck(
                     chapter_id=chapter_id,
@@ -108,15 +204,6 @@ class AIService:
     ) -> List[dict]:
         """
         Extract new entities (characters, locations, items) from chapter
-
-        Args:
-            db: Database session
-            chapter_id: Chapter to analyze
-            chapter_content: Chapter text content
-            existing_entities: Existing entities to match against
-
-        Returns:
-            List of extracted entities
         """
         if not settings.ANTHROPIC_API_KEY:
             return []
@@ -216,7 +303,6 @@ JSON 형식으로 반환해주세요:
     def _parse_consistency_checks(response_text: str) -> List[dict]:
         """Parse Claude response for consistency checks"""
         try:
-            # Extract JSON from response
             json_start = response_text.find("{")
             json_end = response_text.rfind("}") + 1
             json_str = response_text[json_start:json_end]

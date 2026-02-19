@@ -13,6 +13,7 @@ import {
   ListOrdered,
   Save,
 } from 'lucide-react';
+import { useEditorStore } from '@/lib/store/editorStore';
 
 interface EditorToolbarProps {
   editor: Editor | null;
@@ -21,20 +22,26 @@ interface EditorToolbarProps {
 }
 
 export default function EditorToolbar({ editor, onSave, isSaving }: EditorToolbarProps) {
+  const focusMode = useEditorStore((s) => s.focusMode);
+
   if (!editor) return null;
 
   const buttonClass = (isActive: boolean) =>
     `p-2 rounded transition ${
       isActive
-        ? 'bg-blue-100 text-blue-600'
-        : 'text-gray-600 hover:bg-gray-100'
+        ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400'
+        : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
     }`;
 
   return (
-    <div className="border-b border-gray-200 bg-white px-6 py-3">
+    <div
+      className={`border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-6 py-3 transition-opacity duration-300 ${
+        focusMode ? 'opacity-0 hover:opacity-100' : ''
+      }`}
+    >
       <div className="flex items-center gap-2 flex-wrap">
         {/* Text Formatting */}
-        <div className="flex gap-1 border-r border-gray-200 pr-2">
+        <div className="flex gap-1 border-r border-gray-200 dark:border-gray-700 pr-2">
           <button
             onClick={() => editor.chain().focus().toggleBold().run()}
             className={buttonClass(editor.isActive('bold'))}
@@ -66,7 +73,7 @@ export default function EditorToolbar({ editor, onSave, isSaving }: EditorToolba
         </div>
 
         {/* Headings */}
-        <div className="flex gap-1 border-r border-gray-200 pr-2">
+        <div className="flex gap-1 border-r border-gray-200 dark:border-gray-700 pr-2">
           <button
             onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
             className={buttonClass(editor.isActive('heading', { level: 2 }))}
@@ -84,7 +91,7 @@ export default function EditorToolbar({ editor, onSave, isSaving }: EditorToolba
         </div>
 
         {/* Lists & Quotes */}
-        <div className="flex gap-1 border-r border-gray-200 pr-2">
+        <div className="flex gap-1 border-r border-gray-200 dark:border-gray-700 pr-2">
           <button
             onClick={() => editor.chain().focus().toggleBulletList().run()}
             className={buttonClass(editor.isActive('bulletList'))}
@@ -112,7 +119,7 @@ export default function EditorToolbar({ editor, onSave, isSaving }: EditorToolba
         <button
           onClick={onSave}
           disabled={isSaving}
-          className="ml-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white rounded-lg flex items-center gap-2 transition"
+          className="ml-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 dark:disabled:bg-gray-600 text-white rounded-lg flex items-center gap-2 transition"
         >
           <Save size={18} />
           {isSaving ? '저장 중...' : '저장'}

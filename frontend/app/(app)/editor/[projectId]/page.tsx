@@ -4,10 +4,22 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { projectsApi, chaptersApi, branchesApi } from '@/lib/api-client';
 import { useAuthStore } from '@/lib/store/authStore';
+import { useEditorStore } from '@/lib/store/editorStore';
 import Editor from '@/components/editor/Editor';
 import BranchPanel from '@/components/editor/BranchPanel';
 import AISidebar from '@/components/editor/AISidebar';
 import { toast } from 'sonner';
+import {
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
+  Maximize,
+  Minimize,
+  Moon,
+  Sun,
+  Type,
+} from 'lucide-react';
 
 interface Project {
   id: string;
@@ -36,6 +48,19 @@ export default function EditorPage() {
   const params = useParams();
   const projectId = params.projectId as string;
   const { isAuthenticated, user, token } = useAuthStore();
+  const {
+    leftPanelOpen,
+    rightPanelOpen,
+    focusMode,
+    darkMode,
+    fontFamily,
+    toggleLeftPanel,
+    toggleRightPanel,
+    toggleFocusMode,
+    setFocusMode,
+    toggleDarkMode,
+    setFontFamily,
+  } = useEditorStore();
   const [mounted, setMounted] = useState(false);
 
   const [project, setProject] = useState<Project | null>(null);
@@ -60,6 +85,24 @@ export default function EditorPage() {
 
     loadProject();
   }, [mounted, isAuthenticated, projectId, router, user, token]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ctrl+Shift+F: Toggle focus mode
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'F') {
+        e.preventDefault();
+        toggleFocusMode();
+      }
+      // Escape: Exit focus mode
+      if (e.key === 'Escape' && focusMode) {
+        setFocusMode(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [focusMode, toggleFocusMode, setFocusMode]);
 
   const loadProject = async () => {
     try {
@@ -165,20 +208,58 @@ export default function EditorPage() {
   }
 
   if (!isAuthenticated) {
-    return <div className="flex items-center justify-center min-h-screen">로딩 중...</div>;
+    return <div className="flex items-center justify-center min-h-screen dark:bg-gray-900 dark:text-gray-100">로딩 중...</div>;
   }
 
+  const headerBtnClass =
+    'p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition';
+
   return (
-    <div className="h-screen flex flex-col bg-gray-50">
+    <div className="h-screen flex flex-col bg-gray-50 dark:bg-gray-950">
       {/* Header */}
-      <header className="bg-white border-b border-gray-200 h-16 flex items-center px-6">
-        <div className="flex-1">
-          <h1 className="text-xl font-bold text-gray-900">{project?.title}</h1>
-          <p className="text-sm text-gray-600">{currentBranch?.name || '브랜치 선택'}</p>
+      <header
+        className={`bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 h-14 flex items-center px-4 gap-2 transition-all duration-300 ${
+          focusMode ? 'opacity-0 hover:opacity-100 h-10' : ''
+        }`}
+      >
+        {/* Left controls */}
+        <button onClick={toggleLeftPanel} className={headerBtnClass} title="좌측 패널 토글">
+          {leftPanelOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
+        </button>
+
+        <div className="flex-1 min-w-0">
+          <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100 truncate">{project?.title}</h1>
+          <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{currentBranch?.name || '브랜치 선택'}</p>
         </div>
+
+        {/* Center controls */}
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => setFontFamily(fontFamily === 'sans' ? 'serif' : 'sans')}
+            className={headerBtnClass}
+            title={`폰트: ${fontFamily === 'sans' ? '산세리프' : '세리프'}`}
+          >
+            <Type size={18} />
+            <span className="text-[10px] ml-0.5">{fontFamily === 'sans' ? 'A' : 'A'}</span>
+          </button>
+
+          <button onClick={toggleDarkMode} className={headerBtnClass} title="다크모드 토글">
+            {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+
+          <button onClick={toggleFocusMode} className={headerBtnClass} title="집중 모드 (Ctrl+Shift+F)">
+            {focusMode ? <Minimize size={18} /> : <Maximize size={18} />}
+          </button>
+        </div>
+
+        {/* Right controls */}
+        <button onClick={toggleRightPanel} className={headerBtnClass} title="우측 패널 토글">
+          {rightPanelOpen ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
+        </button>
+
         <button
           onClick={() => router.push('/dashboard')}
-          className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition"
+          className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition"
         >
           대시보드
         </button>
@@ -187,15 +268,21 @@ export default function EditorPage() {
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left Panel: Branch Manager */}
-        <BranchPanel
-          projectId={projectId}
-          branches={branches}
-          chapters={chapters}
-          currentChapter={currentChapter}
-          onSelectBranch={handleSelectBranch}
-          onSelectChapter={handleSelectChapter}
-          onBranchesChange={setBranches}
-        />
+        <div
+          className={`transition-all duration-300 overflow-hidden ${
+            leftPanelOpen && !focusMode ? 'w-64' : 'w-0'
+          }`}
+        >
+          <BranchPanel
+            projectId={projectId}
+            branches={branches}
+            chapters={chapters}
+            currentChapter={currentChapter}
+            onSelectBranch={handleSelectBranch}
+            onSelectChapter={handleSelectChapter}
+            onBranchesChange={setBranches}
+          />
+        </div>
 
         {/* Center: Editor */}
         <Editor
@@ -205,12 +292,18 @@ export default function EditorPage() {
         />
 
         {/* Right Panel: AI Sidebar */}
-        <AISidebar
-          projectId={projectId}
-          chapterId={currentChapter?.id}
-          chapterContent={currentChapter ? getChapterPlainText(currentChapter.content_json) : ''}
-          onChapterRestore={handleChapterRestore}
-        />
+        <div
+          className={`transition-all duration-300 overflow-hidden ${
+            rightPanelOpen && !focusMode ? 'w-80' : 'w-0'
+          }`}
+        >
+          <AISidebar
+            projectId={projectId}
+            chapterId={currentChapter?.id}
+            chapterContent={currentChapter ? getChapterPlainText(currentChapter.content_json) : ''}
+            onChapterRestore={handleChapterRestore}
+          />
+        </div>
       </div>
     </div>
   );

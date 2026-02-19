@@ -22,6 +22,7 @@
     "@tiptap/starter-kit": "^2.1.0",
     "@tiptap/extension-link": "^2.1.0",
     "@tiptap/extension-placeholder": "^2.1.0",
+    "@tiptap/extension-underline": "^2.1.0",
     "zustand": "^4.4.0",
     "axios": "^1.6.0",
     "@supabase/supabase-js": "^2.38.0",

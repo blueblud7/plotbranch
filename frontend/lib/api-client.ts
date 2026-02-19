@@ -105,6 +105,65 @@ export const aiApi = {
     apiClient.post("/api/ai/extract-entities", data),
 };
 
+export const aiChatApi = {
+  chatStream: async (
+    data: {
+      project_id: string;
+      chapter_id?: string;
+      chapter_content?: string;
+      message: string;
+      action?: string;
+    },
+    onChunk: (text: string) => void
+  ): Promise<void> => {
+    const token = localStorage.getItem("access_token");
+
+    const response = await fetch(`${API_BASE_URL}/api/ai/chat`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Chat request failed: ${response.status}`);
+    }
+
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error("No response body");
+
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+
+      for (const line of lines) {
+        if (line.startsWith("data: ")) {
+          const payload = line.slice(6).trim();
+          if (payload === "[DONE]") return;
+
+          try {
+            const parsed = JSON.parse(payload);
+            if (parsed.text) {
+              onChunk(parsed.text);
+            }
+          } catch {
+            // Skip malformed JSON
+          }
+        }
+      }
+    }
+  },
+};
+
 export const charactersApi = {
   createCharacter: (data: { project_id: string; name: string; aliases?: string; profile_json?: Record<string, any> }) =>
     apiClient.post("/api/characters", data),

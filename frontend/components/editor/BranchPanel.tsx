@@ -1,15 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
 import { chaptersApi, branchesApi } from '@/lib/api-client';
 import { toast } from 'sonner';
-
-interface Branch {
-  id: string;
-  name: string;
-  is_main: boolean;
-}
 
 interface Chapter {
   id: string;
@@ -57,7 +51,6 @@ export default function BranchPanel({
         is_main: false,
       });
       toast.success('브랜치가 생성되었습니다');
-      // Refresh branches list
       const response = await branchesApi.listProjectBranches(projectId);
       onBranchesChange(response.data);
     } catch (error) {
@@ -75,17 +68,17 @@ export default function BranchPanel({
         title,
       });
       toast.success('챕터가 생성되었습니다');
-      onSelectBranch(branchId); // Refresh
+      onSelectBranch(branchId);
     } catch (error) {
       toast.error('챕터 생성 실패');
     }
   };
 
   return (
-    <div className="w-64 bg-white border-r border-gray-200 flex flex-col overflow-hidden">
+    <div className="w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-gray-200">
-        <h2 className="font-semibold text-gray-900 mb-2">브랜치</h2>
+      <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+        <h2 className="font-semibold text-gray-900 dark:text-gray-100 mb-2">브랜치</h2>
         <button
           onClick={handleCreateBranch}
           className="w-full px-3 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition"
@@ -97,25 +90,25 @@ export default function BranchPanel({
       {/* Branch List */}
       <div className="flex-1 overflow-y-auto">
         {branches.length === 0 ? (
-          <div className="p-4 text-center text-gray-500 text-sm">
+          <div className="p-4 text-center text-gray-500 dark:text-gray-400 text-sm">
             브랜치가 없습니다
           </div>
         ) : (
-          <div className="divide-y divide-gray-200">
+          <div className="divide-y divide-gray-200 dark:divide-gray-700">
             {branches.map((branch) => (
               <div key={branch.id} className="p-3">
                 {/* Branch Header */}
                 <button
                   onClick={() => toggleBranch(branch.id)}
-                  className="w-full flex items-center gap-2 px-2 py-1 rounded hover:bg-gray-100 transition"
+                  className="w-full flex items-center gap-2 px-2 py-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition"
                 >
                   <ChevronDown
                     size={16}
-                    className={`transition-transform ${
+                    className={`transition-transform text-gray-600 dark:text-gray-400 ${
                       expandedBranches.includes(branch.id) ? 'rotate-0' : '-rotate-90'
                     }`}
                   />
-                  <span className="font-medium text-sm">
+                  <span className="font-medium text-sm text-gray-900 dark:text-gray-100">
                     {branch.is_main ? '⭐' : '○'} {branch.name}
                   </span>
                 </button>
@@ -124,7 +117,7 @@ export default function BranchPanel({
                 {expandedBranches.includes(branch.id) && (
                   <div className="ml-6 mt-2 space-y-1">
                     {chapters.length === 0 ? (
-                      <p className="text-xs text-gray-500">챕터가 없습니다</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">챕터가 없습니다</p>
                     ) : (
                       chapters.map((chapter) => (
                         <button
@@ -132,8 +125,8 @@ export default function BranchPanel({
                           onClick={() => onSelectChapter(chapter.id)}
                           className={`w-full text-left px-2 py-1 text-sm rounded transition ${
                             currentChapter?.id === chapter.id
-                              ? 'bg-blue-100 text-blue-600 font-medium'
-                              : 'text-gray-700 hover:bg-gray-100'
+                              ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 font-medium'
+                              : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
                           }`}
                         >
                           {chapter.title}
@@ -144,7 +137,7 @@ export default function BranchPanel({
                     {/* Add Chapter */}
                     <button
                       onClick={() => handleCreateChapter(branch.id)}
-                      className="w-full text-left px-2 py-1 text-xs text-gray-500 hover:text-blue-600 flex items-center gap-1 transition"
+                      className="w-full text-left px-2 py-1 text-xs text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 flex items-center gap-1 transition"
                     >
                       <Plus size={14} /> 챕터 추가
                     </button>
