@@ -69,6 +69,7 @@ export default function EditorPage() {
   const [currentChapter, setCurrentChapter] = useState<Chapter | null>(null);
   const [currentBranch, setCurrentBranch] = useState<Branch | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [leftPanelWidth, setLeftPanelWidth] = useState(256);
 
   // Hydration fix: Only render after mounting
   useEffect(() => {
@@ -269,9 +270,8 @@ export default function EditorPage() {
       <div className="flex-1 flex overflow-hidden">
         {/* Left Panel: Branch Manager */}
         <div
-          className={`transition-all duration-300 overflow-hidden ${
-            leftPanelOpen && !focusMode ? 'w-64' : 'w-0'
-          }`}
+          className="transition-all duration-300 overflow-hidden shrink-0"
+          style={{ width: leftPanelOpen && !focusMode ? leftPanelWidth : 0 }}
         >
           <BranchPanel
             projectId={projectId}
@@ -281,6 +281,7 @@ export default function EditorPage() {
             onSelectBranch={handleSelectBranch}
             onSelectChapter={handleSelectChapter}
             onBranchesChange={setBranches}
+            onWidthChange={setLeftPanelWidth}
           />
         </div>
 
