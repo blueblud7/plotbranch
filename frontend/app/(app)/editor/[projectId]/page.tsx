@@ -8,6 +8,7 @@ import { useEditorStore } from '@/lib/store/editorStore';
 import Editor from '@/components/editor/Editor';
 import BranchPanel from '@/components/editor/BranchPanel';
 import AISidebar from '@/components/editor/AISidebar';
+import SearchModal from '@/components/editor/SearchModal';
 import { toast } from 'sonner';
 import {
   PanelLeftClose,
@@ -19,6 +20,7 @@ import {
   Moon,
   Sun,
   Type,
+  Search,
 } from 'lucide-react';
 
 interface Project {
@@ -33,6 +35,7 @@ interface Chapter {
   title: string;
   content_json: Record<string, any>;
   word_count: number;
+  scene_meta?: Record<string, any> | null;
 }
 
 interface Branch {
@@ -70,6 +73,9 @@ export default function EditorPage() {
   const [currentBranch, setCurrentBranch] = useState<Branch | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [leftPanelWidth, setLeftPanelWidth] = useState(256);
+  const [selectedText, setSelectedText] = useState('');
+  const [polishTrigger, setPolishTrigger] = useState<{ text: string; action: string; id: number } | null>(null);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   // Hydration fix: Only render after mounting
   useEffect(() => {
@@ -90,6 +96,12 @@ export default function EditorPage() {
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Cmd+K / Ctrl+K: Open search
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        setIsSearchOpen(true);
+        return;
+      }
       // Ctrl+Shift+F: Toggle focus mode
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'F') {
         e.preventDefault();
@@ -187,6 +199,29 @@ export default function EditorPage() {
     }
   };
 
+  const handleSearchSelectChapter = async (chapterId: string, branchId: string) => {
+    // Switch to the correct branch if needed
+    if (!currentBranch || currentBranch.id !== branchId) {
+      await handleSelectBranch(branchId);
+    }
+    await handleSelectChapter(chapterId);
+  };
+
+  const handleSearchSelectSettings = () => {
+    // Ensure right panel (AI sidebar / settings) is open
+    if (!rightPanelOpen) {
+      toggleRightPanel();
+    }
+  };
+
+  const handlePolishRequest = (text: string, action: string) => {
+    // Open right panel if closed
+    if (!rightPanelOpen) {
+      toggleRightPanel();
+    }
+    setPolishTrigger({ text, action, id: Date.now() });
+  };
+
   const getChapterPlainText = (contentJson: Record<string, any>): string => {
     if (!contentJson || !contentJson.content) return '';
 
@@ -235,6 +270,14 @@ export default function EditorPage() {
 
         {/* Center controls */}
         <div className="flex items-center gap-1">
+          <button
+            onClick={() => setIsSearchOpen(true)}
+            className={headerBtnClass}
+            title="검색 (Cmd+K)"
+          >
+            <Search size={18} />
+          </button>
+
           <button
             onClick={() => setFontFamily(fontFamily === 'sans' ? 'serif' : 'sans')}
             className={headerBtnClass}
@@ -290,6 +333,9 @@ export default function EditorPage() {
           chapter={currentChapter}
           onSave={handleSaveChapter}
           isLoading={isLoading}
+          projectId={projectId}
+          onSelectionChange={setSelectedText}
+          onPolishRequest={handlePolishRequest}
         />
 
         {/* Right Panel: AI Sidebar */}
@@ -303,9 +349,21 @@ export default function EditorPage() {
             chapterId={currentChapter?.id}
             chapterContent={currentChapter ? getChapterPlainText(currentChapter.content_json) : ''}
             onChapterRestore={handleChapterRestore}
+            selectedText={selectedText}
+            polishTrigger={polishTrigger}
           />
         </div>
       </div>
+
+      {/* Search Modal */}
+      <SearchModal
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        projectId={projectId}
+        onSelectChapter={handleSearchSelectChapter}
+        onSelectCharacter={handleSearchSelectSettings}
+        onSelectWorldRule={handleSearchSelectSettings}
+      />
     </div>
   );
 }

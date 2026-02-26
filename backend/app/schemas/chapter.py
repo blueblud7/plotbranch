@@ -9,6 +9,15 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 
+class SceneMeta(BaseModel):
+    """씬 메타데이터"""
+    pov: Optional[str] = None          # POV 캐릭터
+    location: Optional[str] = None     # 장소
+    time_setting: Optional[str] = None # 시간대
+    tone: Optional[str] = None         # 감정 톤
+    status: Optional[str] = "draft"   # draft | revision | done
+
+
 class ChapterCreate(BaseModel):
     """Chapter creation schema"""
 
@@ -18,6 +27,7 @@ class ChapterCreate(BaseModel):
     content_json: Dict[str, Any] = Field(
         default_factory=lambda: {"type": "doc", "content": []}
     )
+    scene_meta: Optional[SceneMeta] = None
 
 
 class ChapterResponse(BaseModel):
@@ -30,6 +40,7 @@ class ChapterResponse(BaseModel):
     order_index: int
     content_json: Dict[str, Any]
     word_count: int
+    scene_meta: Optional[Dict[str, Any]] = None
     created_at: datetime
     updated_at: datetime
 
@@ -43,6 +54,7 @@ class ChapterUpdate(BaseModel):
     title: Optional[str] = Field(None, min_length=1, max_length=255)
     content_json: Optional[Dict[str, Any]] = None
     order_index: Optional[int] = None
+    scene_meta: Optional[Dict[str, Any]] = None
 
     class Config:
         from_attributes = True

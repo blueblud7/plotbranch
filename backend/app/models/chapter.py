@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSON
+from sqlalchemy import JSON as GenericJSON
 from sqlalchemy.orm import relationship
 
 from app.database import Base, GUID
@@ -53,6 +54,12 @@ class Chapter(Base):
     plain_text = Column(Text, nullable=True)  # For full-text search
     word_count = Column(Integer, nullable=False, default=0)
 
+    # Scene metadata
+    scene_meta = Column(GenericJSON, nullable=True)  # pov, location, time_setting, tone, status
+
+    # Volume grouping (optional)
+    volume_id = Column(GUID(), ForeignKey("volumes.id", ondelete="SET NULL"), nullable=True, index=True)
+
     # Timestamps
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -62,6 +69,7 @@ class Chapter(Base):
     branch = relationship("Branch", back_populates="chapters")
     project = relationship("Project", foreign_keys=[project_id])
     snapshots = relationship("Snapshot", back_populates="chapter", cascade="all, delete-orphan")
+    volume = relationship("Volume", back_populates="chapters", foreign_keys=[volume_id])
 
     def __repr__(self) -> str:
         return f"<Chapter(id={self.id}, title={self.title}, word_count={self.word_count})>"

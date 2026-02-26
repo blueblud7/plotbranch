@@ -89,6 +89,8 @@ class ChapterService:
             chapter.word_count = ChapterService.calculate_word_count(chapter_update.content_json)
         if chapter_update.order_index is not None:
             chapter.order_index = chapter_update.order_index
+        if chapter_update.scene_meta is not None:
+            chapter.scene_meta = chapter_update.scene_meta
 
         db.commit()
         db.refresh(chapter)

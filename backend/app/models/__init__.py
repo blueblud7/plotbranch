@@ -14,6 +14,7 @@ from app.models.world_rule import WorldRule
 from app.models.ai_check import AICheck
 from app.models.snapshot import Snapshot
 from app.models.entity_appearance import EntityAppearance
+from app.models.volume import Volume
 
 __all__ = [
     "User",
@@ -25,4 +26,5 @@ __all__ = [
     "AICheck",
     "Snapshot",
     "EntityAppearance",
+    "Volume",
 ]

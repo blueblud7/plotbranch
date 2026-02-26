@@ -1,13 +1,17 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
 import Underline from '@tiptap/extension-underline';
 import Placeholder from '@tiptap/extension-placeholder';
+import Mention from '@tiptap/extension-mention';
 import EditorToolbar from './EditorToolbar';
+import SceneMetaBar from './SceneMetaBar';
 import { useEditorStore } from '@/lib/store/editorStore';
+import { charactersApi } from '@/lib/api-client';
+import { createMentionSuggestion } from './mentionSuggestion';
 import './editor.css';
 
 interface Chapter {
@@ -15,23 +19,52 @@ interface Chapter {
   title: string;
   content_json: Record<string, any>;
   word_count: number;
+  scene_meta?: Record<string, any> | null;
+}
+
+interface MentionCharacter {
+  id: string;
+  name: string;
+  aliases?: string;
+  role?: string;
 }
 
 interface EditorProps {
   chapter: Chapter | null;
   onSave: (content: Record<string, any>) => Promise<void>;
   isLoading: boolean;
+  projectId?: string;
+  onSelectionChange?: (text: string) => void;
+  onPolishRequest?: (text: string, action: string) => void;
 }
 
 function calculateCharCount(content: string): number {
   return content.replace(/\s/g, '').length;
 }
 
-export default function Editor({ chapter, onSave, isLoading }: EditorProps) {
+export default function Editor({ chapter, onSave, isLoading, projectId, onSelectionChange, onPolishRequest }: EditorProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [charCount, setCharCount] = useState(0);
+  const [selectedText, setSelectedText] = useState('');
+  const [toolbarPos, setToolbarPos] = useState<{ top: number; left: number } | null>(null);
+  const editorContainerRef = useRef<HTMLDivElement>(null);
+  const charactersRef = useRef<MentionCharacter[]>([]);
   const { charGoal, focusMode, fontFamily } = useEditorStore();
+
+  // Load characters for mention
+  useEffect(() => {
+    if (!projectId) return;
+    charactersApi.listProjectCharacters(projectId).then((res) => {
+      const chars = res.data.map((c: any) => ({
+        id: c.id,
+        name: c.name,
+        aliases: c.aliases,
+        role: c.role,
+      }));
+      charactersRef.current = chars;
+    }).catch(() => {});
+  }, [projectId]);
 
   const editor = useEditor({
     extensions: [
@@ -47,6 +80,15 @@ export default function Editor({ chapter, onSave, isLoading }: EditorProps) {
       Placeholder.configure({
         placeholder: '여기에 이야기를 써주세요...',
       }),
+      Mention.configure({
+        HTMLAttributes: {
+          class: 'mention',
+        },
+        suggestion: createMentionSuggestion(() => charactersRef.current),
+        renderLabel({ node }) {
+          return `@${node.attrs.label ?? node.attrs.id}`;
+        },
+      }),
     ],
     content: chapter?.content_json || { type: 'doc', content: [] },
     editorProps: {
@@ -61,6 +103,36 @@ export default function Editor({ chapter, onSave, isLoading }: EditorProps) {
       } else {
         const text = editor.getText();
         setCharCount(calculateCharCount(text));
+      }
+    },
+    onSelectionUpdate: ({ editor }) => {
+      const { from, to } = editor.state.selection;
+      if (from === to) {
+        setSelectedText('');
+        setToolbarPos(null);
+        if (onSelectionChange) onSelectionChange('');
+        return;
+      }
+
+      const text = editor.state.doc.textBetween(from, to, ' ');
+      setSelectedText(text);
+      if (onSelectionChange) onSelectionChange(text);
+
+      if (text.length > 0) {
+        // Get cursor position for toolbar
+        try {
+          const coords = editor.view.coordsAtPos(from);
+          const container = editorContainerRef.current;
+          if (container) {
+            const rect = container.getBoundingClientRect();
+            setToolbarPos({
+              top: coords.top - rect.top - 44,
+              left: Math.max(0, coords.left - rect.left),
+            });
+          }
+        } catch {
+          setToolbarPos(null);
+        }
       }
     },
   });
@@ -120,6 +192,12 @@ export default function Editor({ chapter, onSave, isLoading }: EditorProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleSave]);
 
+  const handlePolishAction = (action: string) => {
+    if (!selectedText || !onPolishRequest) return;
+    setToolbarPos(null);
+    onPolishRequest(selectedText, action);
+  };
+
   if (isLoading || !chapter) {
     return (
       <div className="flex-1 flex items-center justify-center bg-white dark:bg-gray-900">
@@ -138,8 +216,43 @@ export default function Editor({ chapter, onSave, isLoading }: EditorProps) {
       {/* Toolbar */}
       <EditorToolbar editor={editor} onSave={handleSave} isSaving={isSaving} />
 
+      {/* Scene Metadata Bar */}
+      <SceneMetaBar chapterId={chapter.id} initialMeta={chapter.scene_meta} />
+
       {/* Editor Content */}
-      <div className={`flex-1 overflow-y-auto ${focusMode ? 'max-w-2xl mx-auto w-full px-8 py-12' : ''}`}>
+      <div
+        ref={editorContainerRef}
+        className={`flex-1 overflow-y-auto relative ${focusMode ? 'max-w-2xl mx-auto w-full px-8 py-12' : ''}`}
+      >
+        {/* Floating selection toolbar */}
+        {toolbarPos && selectedText.length > 0 && (
+          <div
+            className="absolute z-50 flex gap-1 bg-gray-900 dark:bg-gray-700 rounded-lg shadow-lg px-2 py-1"
+            style={{ top: toolbarPos.top, left: toolbarPos.left }}
+          >
+            <button
+              onMouseDown={(e) => { e.preventDefault(); handlePolishAction('polish'); }}
+              className="text-xs text-white hover:text-blue-300 px-2 py-1 rounded transition whitespace-nowrap"
+              title="선택 텍스트 다듬기"
+            >
+              ✨ 다듬기
+            </button>
+            <button
+              onMouseDown={(e) => { e.preventDefault(); handlePolishAction('expand'); }}
+              className="text-xs text-white hover:text-green-300 px-2 py-1 rounded transition whitespace-nowrap"
+              title="선택 텍스트 확장"
+            >
+              ↕ 확장
+            </button>
+            <button
+              onMouseDown={(e) => { e.preventDefault(); handlePolishAction('shorten'); }}
+              className="text-xs text-white hover:text-yellow-300 px-2 py-1 rounded transition whitespace-nowrap"
+              title="선택 텍스트 요약"
+            >
+              ≡ 요약
+            </button>
+          </div>
+        )}
         <EditorContent editor={editor} />
       </div>
 

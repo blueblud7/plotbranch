@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Send, PenLine, MessageCircle, Eye, Palette } from 'lucide-react';
+import { Send, PenLine, MessageCircle, Eye, Palette, Sparkles, ArrowUpDown, AlignLeft } from 'lucide-react';
 import { aiChatApi } from '@/lib/api-client';
 
 interface Message {
@@ -13,6 +13,8 @@ interface AIChatPanelProps {
   projectId: string;
   chapterId?: string;
   chapterContent?: string;
+  selectedText?: string;
+  polishTrigger?: { text: string; action: string; id: number } | null;
 }
 
 const quickActions = [
@@ -22,7 +24,13 @@ const quickActions = [
   { label: '장면 묘사', action: 'scene_description', icon: Eye, prompt: '현재 장면의 배경과 분위기를 더 풍부하게 묘사해줘.' },
 ];
 
-export default function AIChatPanel({ projectId, chapterId, chapterContent }: AIChatPanelProps) {
+const polishActions = [
+  { label: '✨ 다듬기', action: 'polish', icon: Sparkles },
+  { label: '↕ 확장', action: 'expand', icon: ArrowUpDown },
+  { label: '≡ 요약', action: 'shorten', icon: AlignLeft },
+];
+
+export default function AIChatPanel({ projectId, chapterId, chapterContent, selectedText, polishTrigger }: AIChatPanelProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
@@ -32,6 +40,22 @@ export default function AIChatPanel({ projectId, chapterId, chapterContent }: AI
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  // Auto-trigger polish when polishTrigger changes
+  useEffect(() => {
+    if (!polishTrigger) return;
+
+    const actionLabels: Record<string, string> = {
+      polish: '다듬어줘',
+      expand: '확장해줘',
+      shorten: '요약해줘',
+    };
+    const actionLabel = actionLabels[polishTrigger.action] || '다듬어줘';
+    const message = `[선택한 텍스트]\n---\n${polishTrigger.text}\n---\n위 텍스트를 ${actionLabel}.`;
+
+    sendMessage(message, polishTrigger.action);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [polishTrigger?.id]);
 
   const sendMessage = async (content: string, action?: string) => {
     if (!content.trim() || isStreaming) return;
@@ -79,6 +103,18 @@ export default function AIChatPanel({ projectId, chapterId, chapterContent }: AI
     }
   };
 
+  const handlePolishAction = (action: string) => {
+    if (!selectedText) return;
+    const actionLabels: Record<string, string> = {
+      polish: '다듬어줘',
+      expand: '확장해줘',
+      shorten: '요약해줘',
+    };
+    const actionLabel = actionLabels[action] || '다듬어줘';
+    const message = `[선택한 텍스트]\n---\n${selectedText}\n---\n위 텍스트를 ${actionLabel}.`;
+    sendMessage(message, action);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -91,10 +127,33 @@ export default function AIChatPanel({ projectId, chapterId, chapterContent }: AI
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-3 space-y-3">
         {messages.length === 0 ? (
-          <div className="text-center py-8">
+          <div className="text-center py-6">
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
               AI 글쓰기 어시스턴트에게 질문하세요
             </p>
+
+            {/* Polish quick actions — only show when text is selected */}
+            {selectedText && selectedText.length > 0 && (
+              <div className="mb-4">
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">선택한 텍스트 편집</p>
+                <div className="flex gap-1.5 justify-center flex-wrap">
+                  {polishActions.map((pa) => (
+                    <button
+                      key={pa.action}
+                      onClick={() => handlePolishAction(pa.action)}
+                      disabled={isStreaming}
+                      className="flex items-center gap-1 px-3 py-1.5 text-xs bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-700 rounded-lg transition disabled:opacity-50"
+                    >
+                      {pa.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1.5 truncate px-2">
+                  &quot;{selectedText.slice(0, 40)}{selectedText.length > 40 ? '...' : ''}&quot;
+                </p>
+              </div>
+            )}
+
             {/* Quick Actions */}
             <div className="grid grid-cols-2 gap-2">
               {quickActions.map((qa) => (
@@ -134,18 +193,34 @@ export default function AIChatPanel({ projectId, chapterId, chapterContent }: AI
 
             {/* Quick Actions at bottom when conversation exists */}
             {!isStreaming && (
-              <div className="flex flex-wrap gap-1.5 pt-2">
-                {quickActions.map((qa) => (
-                  <button
-                    key={qa.action}
-                    onClick={() => sendMessage(qa.prompt, qa.action)}
-                    disabled={!chapterId}
-                    className="flex items-center gap-1 px-2 py-1 text-[11px] bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-400 rounded transition disabled:opacity-50"
-                  >
-                    <qa.icon size={12} />
-                    {qa.label}
-                  </button>
-                ))}
+              <div className="space-y-1.5 pt-2">
+                {/* Polish actions when text selected */}
+                {selectedText && selectedText.length > 0 && (
+                  <div className="flex gap-1 flex-wrap">
+                    {polishActions.map((pa) => (
+                      <button
+                        key={pa.action}
+                        onClick={() => handlePolishAction(pa.action)}
+                        className="flex items-center gap-1 px-2 py-1 text-[11px] bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-700 rounded transition"
+                      >
+                        {pa.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-1.5">
+                  {quickActions.map((qa) => (
+                    <button
+                      key={qa.action}
+                      onClick={() => sendMessage(qa.prompt, qa.action)}
+                      disabled={!chapterId}
+                      className="flex items-center gap-1 px-2 py-1 text-[11px] bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-400 rounded transition disabled:opacity-50"
+                    >
+                      <qa.icon size={12} />
+                      {qa.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </>

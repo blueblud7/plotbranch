@@ -1,11 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertCircle, Info, Zap, Plus, Trash2, Edit2, Download, MessageSquare } from 'lucide-react';
+import { AlertCircle, Info, Zap, Plus, Trash2, Edit2, Download, MessageSquare, Wrench, Wand2, Brain, BookOpen, GitCompare, Globe } from 'lucide-react';
 import { aiApi, charactersApi, worldRulesApi, snapshotsApi, aiChecksApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import Modal from '@/components/ui/Modal';
 import AIChatPanel from './AIChatPanel';
+import PlotGeneratorPanel from './PlotGeneratorPanel';
+import StyleProfilePanel from './StyleProfilePanel';
+import ReferenceAnalysisPanel from './ReferenceAnalysisPanel';
+import WorldGeneratorPanel from './WorldGeneratorPanel';
+import DiffModal, { extractPlainText } from './DiffModal';
 
 interface AICheck {
   id: string;
@@ -48,7 +53,14 @@ interface CharacterBackground {
   secrets?: string;
 }
 
+interface CharacterSpecies {
+  major: string;
+  minor?: string;
+  description?: string;
+}
+
 interface CharacterProfile {
+  species?: CharacterSpecies;
   appearance?: CharacterAppearance;
   personality?: CharacterPersonality;
   background?: CharacterBackground;
@@ -84,10 +96,12 @@ interface AISidebarProps {
   chapterId?: string;
   chapterContent?: string;
   onChapterRestore?: () => void;
+  selectedText?: string;
+  polishTrigger?: { text: string; action: string; id: number } | null;
 }
 
-export default function AISidebar({ projectId, chapterId, chapterContent = '', onChapterRestore }: AISidebarProps) {
-  const [activeTab, setActiveTab] = useState<'chat' | 'ai' | 'settings' | 'history'>('chat');
+export default function AISidebar({ projectId, chapterId, chapterContent = '', onChapterRestore, selectedText, polishTrigger }: AISidebarProps) {
+  const [activeTab, setActiveTab] = useState<'chat' | 'ai' | 'tools' | 'settings' | 'history'>('chat');
   const [isChecking, setIsChecking] = useState(false);
 
   // AI Tab State
@@ -107,6 +121,18 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
   // History Tab State
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
   const [isLoadingSnapshots, setIsLoadingSnapshots] = useState(false);
+
+  // Diff Modal State
+  const [diffOpen, setDiffOpen] = useState(false);
+  const [diffOldText, setDiffOldText] = useState('');
+  const [diffOldLabel, setDiffOldLabel] = useState('');
+
+  // Switch to chat tab when polish is triggered
+  useEffect(() => {
+    if (polishTrigger) {
+      setActiveTab('chat');
+    }
+  }, [polishTrigger]);
 
   // Load characters and world rules when Settings tab becomes active
   useEffect(() => {
@@ -315,6 +341,18 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
     }
   };
 
+  const handleDiffSnapshot = async (snapshotId: string, snapshotDate: string) => {
+    try {
+      const res = await snapshotsApi.getSnapshot(snapshotId);
+      const snapshotText = extractPlainText(res.data.content_json);
+      setDiffOldText(snapshotText);
+      setDiffOldLabel(snapshotDate);
+      setDiffOpen(true);
+    } catch {
+      toast.error('스냅샷을 불러올 수 없습니다');
+    }
+  };
+
   // ===== AI Tab: Check Consistency =====
   const handleRunAICheck = async () => {
     if (!chapterId || !chapterContent.trim()) {
@@ -395,18 +433,22 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
       {/* Tabs */}
       <div className="flex border-b border-gray-200 dark:border-gray-700">
         <button onClick={() => setActiveTab('chat')} className={tabClass('chat')}>
-          <MessageSquare size={14} className="inline mr-1" />
+          <MessageSquare size={12} className="inline mr-0.5" />
           채팅
         </button>
+        <button onClick={() => setActiveTab('tools')} className={tabClass('tools')}>
+          <Wrench size={12} className="inline mr-0.5" />
+          도구
+        </button>
         <button onClick={() => setActiveTab('ai')} className={tabClass('ai')}>
-          <Zap size={14} className="inline mr-1" />
+          <Zap size={12} className="inline mr-0.5" />
           검사
         </button>
         <button onClick={() => setActiveTab('settings')} className={tabClass('settings')}>
           설정
         </button>
         <button onClick={() => setActiveTab('history')} className={tabClass('history')}>
-          히스토리
+          기록
         </button>
       </div>
 
@@ -418,7 +460,50 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
             projectId={projectId}
             chapterId={chapterId}
             chapterContent={chapterContent}
+            selectedText={selectedText}
+            polishTrigger={polishTrigger}
           />
+        )}
+
+        {/* ===== Tools Tab ===== */}
+        {activeTab === 'tools' && (
+          <div className="p-4 space-y-6">
+            {/* Plot Generator */}
+            <div>
+              <h3 className="font-medium text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
+                <Wand2 size={16} />
+                플롯 생성기
+              </h3>
+              <PlotGeneratorPanel projectId={projectId} />
+            </div>
+
+            {/* Style Profile */}
+            <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+              <h3 className="font-medium text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
+                <Brain size={16} />
+                스타일 학습
+              </h3>
+              <StyleProfilePanel projectId={projectId} />
+            </div>
+
+            {/* World Generator */}
+            <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+              <h3 className="font-medium text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
+                <Globe size={16} />
+                세계관 생성기
+              </h3>
+              <WorldGeneratorPanel projectId={projectId} />
+            </div>
+
+            {/* Reference Analysis */}
+            <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+              <h3 className="font-medium text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
+                <BookOpen size={16} />
+                레퍼런스 분석
+              </h3>
+              <ReferenceAnalysisPanel projectId={projectId} chapterContent={chapterContent} />
+            </div>
+          </div>
         )}
 
         {/* ===== AI Tab ===== */}
@@ -527,10 +612,15 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
                   {characters.map((char) => (
                     <div key={char.id} className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg flex items-center justify-between">
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <p className="font-medium text-sm text-gray-900 dark:text-gray-100">{char.name}</p>
                           {char.profile?.role && (
                             <span className="text-xs bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400 px-1.5 py-0.5 rounded">{char.profile.role}</span>
+                          )}
+                          {char.profile?.species?.major && (
+                            <span className="text-xs bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-400 px-1.5 py-0.5 rounded">
+                              {char.profile.species.major}{char.profile.species.minor ? ` · ${char.profile.species.minor}` : ''}
+                            </span>
                           )}
                         </div>
                         {char.aliases && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">별명: {char.aliases}</p>}
@@ -657,13 +747,22 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
                             )}
                           </div>
                         </div>
-                        <button
-                          onClick={() => handleRestoreSnapshot(snapshot.id)}
-                          className="w-full text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition flex items-center justify-center gap-1"
-                        >
-                          <Download size={14} />
-                          복원
-                        </button>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => handleDiffSnapshot(snapshot.id, formatDate(snapshot.created_at))}
+                            className="flex-1 text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 hover:bg-blue-100 dark:hover:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded transition flex items-center justify-center gap-1"
+                          >
+                            <GitCompare size={14} />
+                            비교
+                          </button>
+                          <button
+                            onClick={() => handleRestoreSnapshot(snapshot.id)}
+                            className="flex-1 text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition flex items-center justify-center gap-1"
+                          >
+                            <Download size={14} />
+                            복원
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -728,6 +827,16 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
       <div className="border-t border-gray-200 dark:border-gray-700 p-3 text-xs text-gray-500 dark:text-gray-500 text-center">
         AI 기능은 Claude 기반입니다
       </div>
+
+      {/* Diff Modal */}
+      <DiffModal
+        isOpen={diffOpen}
+        onClose={() => setDiffOpen(false)}
+        oldText={diffOldText}
+        newText={chapterContent}
+        oldLabel={diffOldLabel}
+        newLabel="현재"
+      />
     </div>
   );
 }
@@ -746,6 +855,17 @@ function CharacterFormContent({
   const [aliases, setAliases] = useState(character?.aliases || '');
   const [role, setRole] = useState(character?.profile?.role || '');
   const [notes, setNotes] = useState(character?.profile?.notes || '');
+
+  // 종족
+  const existingMajor = character?.profile?.species?.major || '';
+  const [speciesMajor, setSpeciesMajor] = useState(existingMajor);
+  const [speciesMinor, setSpeciesMinor] = useState(character?.profile?.species?.minor || '');
+  const [speciesDesc, setSpeciesDesc] = useState(character?.profile?.species?.description || '');
+  // 대분류 직접 입력 모드: 저장된 값이 미리 정의된 목록에 없으면 커스텀으로 시작
+  const [customMajorMode, setCustomMajorMode] = useState(
+    !!existingMajor && !['인간','동물형','기계/AI','외계인','판타지종족','신/정령','언데드','식물/균류','기타'].includes(existingMajor)
+  );
+  const [, setCustomMinorMode] = useState(false);
 
   // 외모
   const [age, setAge] = useState(character?.profile?.appearance?.age || '');
@@ -783,6 +903,11 @@ function CharacterFormContent({
       profile: {
         role: role || undefined,
         notes: notes || undefined,
+        species: speciesMajor ? {
+          major: speciesMajor,
+          minor: speciesMinor || undefined,
+          description: speciesDesc || undefined,
+        } : undefined,
         appearance: {
           age: age || undefined,
           gender: gender || undefined,
@@ -814,6 +939,19 @@ function CharacterFormContent({
     });
   };
 
+  const SPECIES_MINOR_MAP: Record<string, string[]> = {
+    '인간': ['현대인', '중세인', '미래인', '원시인', '혼혈인'],
+    '동물형': ['포유류형', '파충류형', '조류형', '어류형', '곤충형', '거미형', '혼종'],
+    '기계/AI': ['안드로이드', '사이보그', 'AI', '전투로봇', '나노봇군체', '드론형'],
+    '외계인': ['회색외계인', '파충류형', '곤충형', '에너지체', '수생형', '가스체', '결정체'],
+    '판타지종족': ['엘프', '드워프', '오크', '하플링', '고블린', '트롤', '용족', '뱀파이어', '늑대인간', '천사족', '악마족', '요정', '머메이드', '켄타우로스', '미노타우로스'],
+    '신/정령': ['신', '반신', '정령', '악신', '수호신', '아바타', '화신'],
+    '언데드': ['좀비', '스켈레톤', '리치', '유령', '구울', '드라우그르', '무첨'],
+    '식물/균류': ['나무인간', '균사체', '꽃정령', '덩굴형', '포자형'],
+    '기타': ['혼종', '돌연변이', '우주적존재', '개념체', '시간존재', '차원존재'],
+  };
+  const SPECIES_MAJOR_LIST = Object.keys(SPECIES_MINOR_MAP);
+
   const inputCls = 'w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500';
   const labelCls = 'block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1';
   const sectionCls = 'border border-gray-200 dark:border-gray-700 rounded-lg p-3 space-y-2';
@@ -835,6 +973,99 @@ function CharacterFormContent({
         <div>
           <label className={labelCls}>작품 내 역할</label>
           <input type="text" value={role} onChange={e => setRole(e.target.value)} placeholder="주인공, 조력자, 빌런 등" className={inputCls} />
+        </div>
+      </div>
+
+      {/* 종족/분류 */}
+      <div className={sectionCls}>
+        <p className={sectionTitleCls}>종족 / 분류</p>
+
+        {/* 대분류 */}
+        <div>
+          <label className={labelCls}>대분류</label>
+          {customMajorMode ? (
+            <div className="flex gap-1">
+              <input
+                type="text"
+                value={speciesMajor}
+                onChange={e => setSpeciesMajor(e.target.value)}
+                placeholder="예: 반신반마, 키메라, 정신체..."
+                className={inputCls}
+                autoFocus
+              />
+              <button
+                type="button"
+                onClick={() => { setCustomMajorMode(false); setSpeciesMajor(''); setSpeciesMinor(''); }}
+                className="shrink-0 px-2 py-1 text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 border border-gray-300 dark:border-gray-600 rounded-lg"
+              >
+                목록
+              </button>
+            </div>
+          ) : (
+            <div className="flex gap-1">
+              <select
+                value={speciesMajor}
+                onChange={e => { setSpeciesMajor(e.target.value); setSpeciesMinor(''); }}
+                className={inputCls}
+              >
+                <option value="">선택 안 함</option>
+                {SPECIES_MAJOR_LIST.map(m => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => { setCustomMajorMode(true); setSpeciesMajor(''); setSpeciesMinor(''); }}
+                className="shrink-0 px-2 py-1 text-xs text-gray-500 hover:text-purple-600 dark:hover:text-purple-400 border border-gray-300 dark:border-gray-600 rounded-lg whitespace-nowrap"
+              >
+                + 직접
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* 소분류 */}
+        {(speciesMajor || customMajorMode) && (
+          <div>
+            <label className={labelCls}>소분류</label>
+            <input
+              type="text"
+              value={speciesMinor}
+              onChange={e => { setSpeciesMinor(e.target.value); setCustomMinorMode(true); }}
+              placeholder="직접 입력 또는 아래 칩 선택"
+              className={inputCls}
+            />
+            {/* 제안 칩 — 대분류가 미리 정의된 경우만 */}
+            {SPECIES_MINOR_MAP[speciesMajor] && (
+              <div className="flex flex-wrap gap-1 mt-1.5">
+                {SPECIES_MINOR_MAP[speciesMajor].map(m => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => { setSpeciesMinor(m); setCustomMinorMode(false); }}
+                    className={`text-xs px-2 py-0.5 rounded-full border transition ${
+                      speciesMinor === m
+                        ? 'bg-purple-100 dark:bg-purple-900/40 border-purple-400 text-purple-700 dark:text-purple-300'
+                        : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-purple-400 hover:text-purple-600 dark:hover:text-purple-400'
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div>
+          <label className={labelCls}>종족 특성 메모 (선택)</label>
+          <input
+            type="text"
+            value={speciesDesc}
+            onChange={e => setSpeciesDesc(e.target.value)}
+            placeholder="반인반수, 날개 있음, 기계 심장 보유 등"
+            className={inputCls}
+          />
         </div>
       </div>
 

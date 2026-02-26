@@ -91,7 +91,7 @@ export const chaptersApi = {
 
   getChapter: (chapterId: string) => apiClient.get(`/api/chapters/${chapterId}`),
 
-  updateChapter: (chapterId: string, data: Partial<{ title: string; content_json: Record<string, any> }>) =>
+  updateChapter: (chapterId: string, data: Partial<{ title: string; content_json: Record<string, any>; scene_meta: Record<string, any> }>) =>
     apiClient.put(`/api/chapters/${chapterId}`, data),
 
   deleteChapter: (chapterId: string) => apiClient.delete(`/api/chapters/${chapterId}`),
@@ -105,6 +105,58 @@ export const aiApi = {
     apiClient.post("/api/ai/extract-entities", data),
 };
 
+async function fetchSSEStream(
+  url: string,
+  body: Record<string, unknown>,
+  onChunk: (text: string) => void
+): Promise<void> {
+  const token = localStorage.getItem("access_token");
+
+  const response = await fetch(`${API_BASE_URL}${url}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Request failed: ${response.status}`);
+  }
+
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("No response body");
+
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() || "";
+
+    for (const line of lines) {
+      if (line.startsWith("data: ")) {
+        const payload = line.slice(6).trim();
+        if (payload === "[DONE]") return;
+
+        try {
+          const parsed = JSON.parse(payload);
+          if (parsed.text) {
+            onChunk(parsed.text);
+          }
+        } catch {
+          // Skip malformed JSON
+        }
+      }
+    }
+  }
+}
+
 export const aiChatApi = {
   chatStream: async (
     data: {
@@ -116,52 +168,36 @@ export const aiChatApi = {
     },
     onChunk: (text: string) => void
   ): Promise<void> => {
-    const token = localStorage.getItem("access_token");
-
-    const response = await fetch(`${API_BASE_URL}/api/ai/chat`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify(data),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Chat request failed: ${response.status}`);
-    }
-
-    const reader = response.body?.getReader();
-    if (!reader) throw new Error("No response body");
-
-    const decoder = new TextDecoder();
-    let buffer = "";
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || "";
-
-      for (const line of lines) {
-        if (line.startsWith("data: ")) {
-          const payload = line.slice(6).trim();
-          if (payload === "[DONE]") return;
-
-          try {
-            const parsed = JSON.parse(payload);
-            if (parsed.text) {
-              onChunk(parsed.text);
-            }
-          } catch {
-            // Skip malformed JSON
-          }
-        }
-      }
-    }
+    return fetchSSEStream("/api/ai/chat", data, onChunk);
   },
+
+  generatePlotStream: async (
+    data: {
+      project_id: string;
+      title: string;
+      genre: string;
+      synopsis: string;
+      chapter_count: number;
+    },
+    onChunk: (text: string) => void
+  ): Promise<void> => {
+    return fetchSSEStream("/api/ai/generate-plot", data, onChunk);
+  },
+
+  analyzeStyle: (projectId: string) =>
+    apiClient.post("/api/ai/analyze-style", { project_id: projectId }),
+
+  analyzeReference: (data: { project_id: string; reference_text: string; source_title: string }) =>
+    apiClient.post("/api/ai/analyze-reference", data),
+
+  compareReference: (data: { project_id: string; reference_id: string; user_text: string }) =>
+    apiClient.post("/api/ai/compare-reference", data),
+
+  listReferences: (projectId: string) =>
+    apiClient.get(`/api/ai/references/${projectId}`),
+
+  deleteReference: (referenceId: string) =>
+    apiClient.delete(`/api/ai/references/${referenceId}`),
 };
 
 export const charactersApi = {
@@ -210,6 +246,38 @@ export const snapshotsApi = {
 
   restoreSnapshot: (snapshotId: string) =>
     apiClient.post(`/api/snapshots/${snapshotId}/restore`),
+};
+
+export const volumesApi = {
+  createVolume: (data: { branch_id: string; title: string; description?: string }) =>
+    apiClient.post('/api/volumes', data),
+
+  listBranchVolumes: (branchId: string) =>
+    apiClient.get(`/api/volumes/branch/${branchId}`),
+
+  updateVolume: (volumeId: string, data: Partial<{ title: string; description: string; order_index: number }>) =>
+    apiClient.put(`/api/volumes/${volumeId}`, data),
+
+  deleteVolume: (volumeId: string) =>
+    apiClient.delete(`/api/volumes/${volumeId}`),
+
+  assignChapter: (volumeId: string, chapterId: string) =>
+    apiClient.put(`/api/volumes/${volumeId}/chapters/${chapterId}`),
+};
+
+export const filesApi = {
+  parseFile: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiClient.post('/api/files/parse-file', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
+};
+
+export const searchApi = {
+  search: (projectId: string, query: string, type?: string) =>
+    apiClient.get('/api/search', { params: { project_id: projectId, q: query, ...(type ? { type } : {}) } }),
 };
 
 export const aiChecksApi = {

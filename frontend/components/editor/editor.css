@@ -191,6 +191,30 @@
   color: #6b7280;
 }
 
+/* ===== Mention Styles ===== */
+.ProseMirror .mention {
+  background-color: #dbeafe;
+  border-radius: 0.25rem;
+  color: #1d4ed8;
+  font-weight: 500;
+  padding: 0.1rem 0.3rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ProseMirror .mention:hover {
+  background-color: #bfdbfe;
+}
+
+.dark .ProseMirror .mention {
+  background-color: #1e3a8a;
+  color: #93c5fd;
+}
+
+.dark .ProseMirror .mention:hover {
+  background-color: #1e40af;
+}
+
 /* ===== Serif Mode ===== */
 .font-serif .ProseMirror {
   font-size: 18px;
