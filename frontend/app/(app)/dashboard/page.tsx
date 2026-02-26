@@ -6,6 +6,8 @@ import { projectsApi } from '@/lib/api-client';
 import { useAuthStore } from '@/lib/store/authStore';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import { Plus, BookOpen, Moon, Sun, LogOut } from 'lucide-react';
+import ProjectWizard from '@/components/ProjectWizard';
 
 interface Project {
   id: string;
@@ -16,57 +18,55 @@ interface Project {
   total_word_count: number;
   chapter_count: number;
   created_at: string;
+  updated_at?: string;
 }
+
+const GENRE_COLORS: Record<string, string> = {
+  '판타지': 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300',
+  '현대 판타지': 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300',
+  '무협': 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300',
+  'SF': 'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300',
+  '로맨스 판타지': 'bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300',
+  '현대물': 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300',
+  '역사물': 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300',
+};
 
 export default function DashboardPage() {
   const router = useRouter();
   const { user, isAuthenticated, logout } = useAuthStore();
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [showNewProjectForm, setShowNewProjectForm] = useState(false);
-  const [newProject, setNewProject] = useState({
-    title: '',
-    description: '',
-    genre: '',
-  });
+  const [showWizard, setShowWizard] = useState(false);
+  const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated) {
       router.push('/login');
       return;
     }
-
+    setIsDark(document.documentElement.classList.contains('dark'));
     loadProjects();
   }, [isAuthenticated, router]);
+
+  const toggleDark = () => {
+    document.documentElement.classList.toggle('dark');
+    setIsDark((v) => !v);
+  };
 
   const loadProjects = async () => {
     try {
       const response = await projectsApi.listProjects();
       setProjects(response.data);
-    } catch (error) {
+    } catch {
       toast.error('프로젝트를 불러올 수 없습니다');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleCreateProject = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!newProject.title.trim()) {
-      toast.error('프로젝트 제목을 입력해주세요');
-      return;
-    }
-
-    try {
-      const response = await projectsApi.createProject(newProject);
-      setProjects((prev) => [response.data, ...prev]);
-      setNewProject({ title: '', description: '', genre: '' });
-      setShowNewProjectForm(false);
-      toast.success('프로젝트가 생성되었습니다');
-    } catch (error: any) {
-      toast.error(error.response?.data?.detail || '프로젝트 생성 실패');
-    }
+  const handleWizardComplete = (projectId: string) => {
+    setShowWizard(false);
+    router.push(`/editor/${projectId}`);
   };
 
   const handleLogout = () => {
@@ -74,140 +74,129 @@ export default function DashboardPage() {
     router.push('/login');
   };
 
+  const formatDate = (iso: string) => {
+    const d = new Date(iso);
+    return d.toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' });
+  };
+
   if (!isAuthenticated) {
-    return <div className="flex items-center justify-center min-h-screen">로딩 중...</div>;
+    return <div className="flex items-center justify-center min-h-screen bg-gray-50 dark:bg-gray-950">로딩 중...</div>;
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 transition-colors">
       {/* Header */}
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">PlotBranch</h1>
-            <p className="text-gray-600">Welcome, {user?.name}</p>
+      <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 sticky top-0 z-10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <BookOpen size={22} className="text-blue-600" />
+            <span className="text-lg font-bold text-gray-900 dark:text-gray-100">PlotBranch</span>
           </div>
-          <button
-            onClick={handleLogout}
-            className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition"
-          >
-            로그아웃
-          </button>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-gray-500 dark:text-gray-400 hidden sm:block">{user?.name}</span>
+            <button onClick={toggleDark} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+              {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+            <button onClick={handleLogout} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition" title="로그아웃">
+              <LogOut size={16} />
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* New Project Button */}
-        <div className="mb-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        {/* Top bar */}
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">내 작품</h2>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{projects.length}개의 프로젝트</p>
+          </div>
           <button
-            onClick={() => setShowNewProjectForm(!showNewProjectForm)}
-            className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition"
+            onClick={() => setShowWizard(true)}
+            className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow transition"
           >
-            + 새 프로젝트
+            <Plus size={16} /> 새 프로젝트
           </button>
         </div>
 
-        {/* New Project Form */}
-        {showNewProjectForm && (
-          <div className="bg-white rounded-lg shadow p-6 mb-8">
-            <h2 className="text-lg font-semibold mb-4">새 프로젝트 만들기</h2>
-            <form onSubmit={handleCreateProject} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  프로젝트 제목 *
-                </label>
-                <input
-                  type="text"
-                  value={newProject.title}
-                  onChange={(e) => setNewProject({ ...newProject, title: e.target.value })}
-                  placeholder="예: 마법사의 귀환"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  설명
-                </label>
-                <textarea
-                  value={newProject.description}
-                  onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
-                  placeholder="프로젝트에 대해 설명해주세요"
-                  rows={3}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  장르
-                </label>
-                <input
-                  type="text"
-                  value={newProject.genre}
-                  onChange={(e) => setNewProject({ ...newProject, genre: e.target.value })}
-                  placeholder="예: 판타지, 로맨스"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition"
-                >
-                  생성
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowNewProjectForm(false)}
-                  className="px-4 py-2 bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-lg transition"
-                >
-                  취소
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
-
-        {/* Projects Grid */}
+        {/* Content */}
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">로딩 중...</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {[...Array(3)].map((_, i) => (
+              <div key={i} className="bg-white dark:bg-gray-900 rounded-2xl h-44 animate-pulse" />
+            ))}
+          </div>
         ) : projects.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-gray-500 mb-4">아직 프로젝트가 없습니다</p>
+          <div className="flex flex-col items-center justify-center py-24 text-center">
+            <div className="w-20 h-20 bg-blue-50 dark:bg-blue-900/20 rounded-full flex items-center justify-center mb-5">
+              <BookOpen size={36} className="text-blue-400" />
+            </div>
+            <h3 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-2">첫 번째 작품을 시작하세요</h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mb-6 max-w-xs">
+              마법사가 장르·캐릭터·세계관·스타일까지<br />단계별로 안내해 드립니다.
+            </p>
             <button
-              onClick={() => setShowNewProjectForm(true)}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg"
+              onClick={() => setShowWizard(true)}
+              className="flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition"
             >
-              첫 프로젝트 만들기
+              <Plus size={16} /> 새 프로젝트 만들기
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {/* New project card */}
+            <button
+              onClick={() => setShowWizard(true)}
+              className="border-2 border-dashed border-gray-300 dark:border-gray-700 hover:border-blue-400 dark:hover:border-blue-500 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 text-gray-400 dark:text-gray-500 hover:text-blue-500 transition group min-h-[180px]"
+            >
+              <div className="w-12 h-12 rounded-full border-2 border-current flex items-center justify-center group-hover:bg-blue-50 dark:group-hover:bg-blue-900/20 transition">
+                <Plus size={22} />
+              </div>
+              <span className="text-sm font-medium">새 프로젝트</span>
+            </button>
+
+            {/* Project cards */}
             {projects.map((project) => (
               <Link
                 key={project.id}
                 href={`/editor/${project.id}`}
-                className="bg-white rounded-lg shadow hover:shadow-lg transition p-6 cursor-pointer"
+                className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm hover:shadow-md border border-gray-100 dark:border-gray-800 p-6 transition flex flex-col group min-h-[180px]"
               >
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">{project.title}</h3>
-                {project.genre && (
-                  <p className="text-sm text-gray-600 mb-2">{project.genre}</p>
-                )}
+                <div className="flex items-start justify-between mb-3">
+                  <h3 className="text-base font-bold text-gray-900 dark:text-gray-100 leading-snug group-hover:text-blue-600 dark:group-hover:text-blue-400 transition line-clamp-2 flex-1 mr-2">
+                    {project.title}
+                  </h3>
+                  {project.genre && (
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${GENRE_COLORS[project.genre] || 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'}`}>
+                      {project.genre}
+                    </span>
+                  )}
+                </div>
+
                 {project.description && (
-                  <p className="text-gray-600 text-sm mb-4 line-clamp-2">{project.description}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 line-clamp-2 mb-3 leading-relaxed flex-1">{project.description}</p>
                 )}
-                <div className="flex items-center justify-between text-sm text-gray-500">
-                  <span>{project.chapter_count} 챕터</span>
-                  <span>{project.total_word_count.toLocaleString()} 자</span>
+
+                <div className="mt-auto pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between text-xs text-gray-400 dark:text-gray-500">
+                  <div className="flex items-center gap-3">
+                    <span>{project.chapter_count} 챕터</span>
+                    <span>{project.total_word_count.toLocaleString()} 단어</span>
+                  </div>
+                  <span>{formatDate(project.updated_at || project.created_at)}</span>
                 </div>
               </Link>
             ))}
           </div>
         )}
       </main>
+
+      {/* Wizard Modal */}
+      {showWizard && (
+        <ProjectWizard
+          onComplete={handleWizardComplete}
+          onCancel={() => setShowWizard(false)}
+        />
+      )}
     </div>
   );
 }
