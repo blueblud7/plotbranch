@@ -280,6 +280,17 @@ export const searchApi = {
     apiClient.get('/api/search', { params: { project_id: projectId, q: query, ...(type ? { type } : {}) } }),
 };
 
+export const exportApi = {
+  exportProject: (projectId: string, branchId?: string) =>
+    apiClient.get(`/api/export/${projectId}`, {
+      params: { ...(branchId ? { branch_id: branchId } : {}) },
+      responseType: 'blob',
+    }),
+
+  getStats: (projectId: string) =>
+    apiClient.get(`/api/stats/${projectId}`),
+};
+
 export const aiChecksApi = {
   listChapterChecks: (chapterId: string, includeResolved: boolean = false) =>
     apiClient.get(`/api/ai-checks/chapter/${chapterId}`, { params: { include_resolved: includeResolved } }),
