@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import {
   ChevronRight, ChevronLeft, X, Sparkles, Check,
-  BookOpen, FileText, User, Globe, Palette,
+  BookOpen, FileText, User, Globe, Palette, Loader2,
 } from 'lucide-react';
 import { projectsApi, branchesApi, charactersApi, worldRulesApi } from '@/lib/api-client';
 import { toast } from 'sonner';
@@ -29,21 +29,16 @@ const STEPS = [
 // ─── Types ──────────────────────────────────────────────────────────────────
 
 interface WizardData {
-  // Step 1
   title: string;
   genre: string;
   themes: string[];
-  // Step 2
   synopsis: string;
-  // Step 3
   heroName: string;
   heroRole: string;
   heroTraits: string[];
   heroDesc: string;
-  // Step 4
   worldSetting: string;
   worldRules: string;
-  // Step 5
   pov: string;
   tone: string;
   styleNote: string;
@@ -54,12 +49,65 @@ interface ProjectWizardProps {
   onCancel: () => void;
 }
 
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+async function streamFromAI(prompt: string, onChunk: (text: string) => void): Promise<string> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : '';
+  const res = await fetch(`${API_BASE_URL}/api/ai/chat`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ project_id: 'wizard', message: prompt, chapter_content: '' }),
+  });
+
+  const reader = res.body?.getReader();
+  if (!reader) throw new Error('no stream');
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let accumulated = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() || '';
+    for (const line of lines) {
+      if (line.startsWith('data: ')) {
+        const payload = line.slice(6).trim();
+        if (payload === '[DONE]') continue;
+        try {
+          const parsed = JSON.parse(payload);
+          if (parsed.text) {
+            accumulated += parsed.text;
+            onChunk(accumulated);
+          }
+        } catch {}
+      }
+    }
+  }
+  return accumulated;
+}
+
+function parseJson(text: string): any {
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}') + 1;
+  if (start === -1 || end <= start) return null;
+  try {
+    return JSON.parse(text.slice(start, end));
+  } catch {
+    return null;
+  }
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function ProjectWizard({ onComplete, onCancel }: ProjectWizardProps) {
   const [step, setStep] = useState(1);
   const [isCreating, setIsCreating] = useState(false);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [generatingStep, setGeneratingStep] = useState<number | null>(null);
   const [data, setData] = useState<WizardData>({
     title: '', genre: '', themes: [],
     synopsis: '',
@@ -76,77 +124,172 @@ export default function ProjectWizard({ onComplete, onCancel }: ProjectWizardPro
     set(key, arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val]);
   };
 
-  // AI 시놉시스 생성
-  const generateSynopsis = async () => {
-    if (!data.title && !data.genre) {
-      toast.error('제목이나 장르를 먼저 입력해주세요');
-      return;
+  const isGenerating = generatingStep !== null;
+
+  // 공통 맥락 빌더
+  const buildContext = (upToStep: number) => {
+    const lines: string[] = [];
+    lines.push(`제목: ${data.title || '미정'}`);
+    if (data.genre) lines.push(`장르: ${data.genre}`);
+    if (data.themes.length) lines.push(`주제: ${data.themes.join(', ')}`);
+    if (upToStep >= 2 && data.synopsis) lines.push(`\n시놉시스:\n${data.synopsis}`);
+    if (upToStep >= 3 && data.heroName) {
+      lines.push(`\n주인공: ${data.heroName}${data.heroRole ? ` (${data.heroRole})` : ''}`);
+      if (data.heroTraits.length) lines.push(`성격: ${data.heroTraits.join(', ')}`);
+      if (data.heroDesc) lines.push(`소개: ${data.heroDesc}`);
     }
-    setIsGenerating(true);
-    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : '';
+    if (upToStep >= 4 && data.worldSetting) lines.push(`\n배경: ${data.worldSetting}`);
+    return lines.join('\n');
+  };
+
+  // ── Step 1: 장르 & 주제 AI 추천 ──────────────────────────────────────
+  const generateStep1 = async () => {
+    if (!data.title.trim()) { toast.error('제목을 먼저 입력해주세요'); return; }
+    setGeneratingStep(1);
+    const prompt = `소설 제목: "${data.title}"
+
+이 제목에 어울리는 장르와 주제를 추천해주세요.
+아래 목록 중에서만 선택해 JSON으로 반환하세요.
+
+가능한 장르: ${GENRES.join(', ')}
+가능한 주제: ${THEMES.join(', ')}
+
+JSON 형식으로만 반환 (다른 텍스트 없이):
+{
+  "genre": "장르 하나",
+  "themes": ["주제1", "주제2", "주제3"]
+}`;
     try {
-      const prompt = `제목: ${data.title || '미정'}
-장르: ${data.genre || '미정'}
-주제: ${data.themes.join(', ') || '미정'}
-
-위 정보를 바탕으로 웹소설 시놉시스를 3-4문장으로 작성해주세요. 독자의 흥미를 끄는 매력적인 시놉시스를 한국어로 작성하세요.`;
-
-      const res = await fetch(`${API_BASE_URL}/api/ai/chat`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          project_id: 'wizard',
-          message: prompt,
-          chapter_content: '',
-        }),
-      });
-
-      const reader = res.body?.getReader();
-      if (!reader) throw new Error('no stream');
-      const decoder = new TextDecoder();
-      let buffer = '';
-      let accumulated = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            const payload = line.slice(6).trim();
-            if (payload === '[DONE]') break;
-            try {
-              const parsed = JSON.parse(payload);
-              if (parsed.text) {
-                accumulated += parsed.text;
-                set('synopsis', accumulated);
-              }
-            } catch {}
-          }
+      const result = await streamFromAI(prompt, () => {});
+      const parsed = parseJson(result);
+      if (parsed) {
+        if (parsed.genre && GENRES.includes(parsed.genre)) set('genre', parsed.genre);
+        if (Array.isArray(parsed.themes)) {
+          const valid = parsed.themes.filter((t: string) => THEMES.includes(t));
+          set('themes', valid);
         }
+        toast.success('장르와 주제를 추천했습니다');
       }
     } catch {
-      toast.error('시놉시스 생성 실패');
+      toast.error('추천 실패');
     } finally {
-      setIsGenerating(false);
+      setGeneratingStep(null);
     }
   };
 
-  // 최종 프로젝트 생성
-  const handleCreate = async () => {
-    if (!data.title.trim()) {
-      toast.error('프로젝트 제목을 입력해주세요');
-      setStep(1);
-      return;
+  // ── Step 2: 시놉시스 ──────────────────────────────────────────────────
+  const generateSynopsis = async () => {
+    if (!data.title.trim() && !data.genre) { toast.error('제목이나 장르를 먼저 입력해주세요'); return; }
+    setGeneratingStep(2);
+    const prompt = `${buildContext(1)}
+
+위 정보를 바탕으로 웹소설 시놉시스를 3-4문장으로 작성해주세요.
+독자의 흥미를 끄는 매력적인 시놉시스를 한국어로 작성하세요.`;
+    try {
+      await streamFromAI(prompt, (text) => set('synopsis', text));
+    } catch {
+      toast.error('시놉시스 생성 실패');
+    } finally {
+      setGeneratingStep(null);
     }
+  };
+
+  // ── Step 3: 주인공 생성 ───────────────────────────────────────────────
+  const generateProtagonist = async () => {
+    setGeneratingStep(3);
+    const prompt = `${buildContext(2)}
+
+위 소설 정보를 바탕으로 주인공 캐릭터를 생성해주세요.
+
+JSON 형식으로만 반환 (다른 텍스트 없이):
+{
+  "name": "한국어 이름",
+  "role": "역할 (예: 주인공, 회귀자, 빙의 악녀)",
+  "traits": ["특성1", "특성2", "특성3"],
+  "description": "캐릭터 한 줄 소개"
+}
+
+traits는 반드시 다음 목록 중에서만 선택: [${TRAITS.join(', ')}]`;
+    try {
+      const result = await streamFromAI(prompt, () => {});
+      const parsed = parseJson(result);
+      if (parsed) {
+        if (parsed.name) set('heroName', parsed.name);
+        if (parsed.role) set('heroRole', parsed.role);
+        if (Array.isArray(parsed.traits)) {
+          set('heroTraits', parsed.traits.filter((t: string) => TRAITS.includes(t)));
+        }
+        if (parsed.description) set('heroDesc', parsed.description);
+        toast.success('주인공을 생성했습니다');
+      }
+    } catch {
+      toast.error('주인공 생성 실패');
+    } finally {
+      setGeneratingStep(null);
+    }
+  };
+
+  // ── Step 4: 세계관 생성 ───────────────────────────────────────────────
+  const generateWorld = async () => {
+    setGeneratingStep(4);
+    const prompt = `${buildContext(3)}
+
+위 소설 정보를 바탕으로 세계관을 설정해주세요.
+
+JSON 형식으로만 반환 (다른 텍스트 없이):
+{
+  "setting": "이야기 배경 설명 (3-4문장, 장소·시대·분위기 포함)",
+  "rules": "핵심 세계관 규칙 2-3가지 (줄바꿈으로 구분)"
+}`;
+    try {
+      const result = await streamFromAI(prompt, () => {});
+      const parsed = parseJson(result);
+      if (parsed) {
+        if (parsed.setting) set('worldSetting', parsed.setting);
+        if (parsed.rules) set('worldRules', parsed.rules);
+        toast.success('세계관을 생성했습니다');
+      }
+    } catch {
+      toast.error('세계관 생성 실패');
+    } finally {
+      setGeneratingStep(null);
+    }
+  };
+
+  // ── Step 5: 스타일 추천 ───────────────────────────────────────────────
+  const generateStyle = async () => {
+    setGeneratingStep(5);
+    const prompt = `${buildContext(4)}
+
+위 소설 정보를 바탕으로 어울리는 글쓰기 스타일을 추천해주세요.
+
+JSON 형식으로만 반환 (다른 텍스트 없이):
+{
+  "pov": "1인칭 또는 3인칭 제한 또는 3인칭 전지적",
+  "tone": "웅장하고 서사적 또는 어둡고 묵직한 또는 가볍고 경쾌한 또는 긴장감 넘치는 또는 감성적이고 서정적 또는 유머러스한 또는 담담하고 건조한",
+  "style_note": "이 소설에 맞는 글쓰기 지침 한 줄"
+}`;
+    try {
+      const result = await streamFromAI(prompt, () => {});
+      const parsed = parseJson(result);
+      if (parsed) {
+        if (parsed.pov && POV_OPTIONS.includes(parsed.pov)) set('pov', parsed.pov);
+        if (parsed.tone && TONES.includes(parsed.tone)) set('tone', parsed.tone);
+        if (parsed.style_note) set('styleNote', parsed.style_note);
+        toast.success('스타일을 추천했습니다');
+      }
+    } catch {
+      toast.error('스타일 추천 실패');
+    } finally {
+      setGeneratingStep(null);
+    }
+  };
+
+  // ── 프로젝트 최종 생성 ────────────────────────────────────────────────
+  const handleCreate = async () => {
+    if (!data.title.trim()) { toast.error('프로젝트 제목을 입력해주세요'); setStep(1); return; }
     setIsCreating(true);
     try {
-      // 1. 프로젝트 생성
       const projRes = await projectsApi.createProject({
         title: data.title,
         description: data.synopsis || undefined,
@@ -154,63 +297,42 @@ export default function ProjectWizard({ onComplete, onCancel }: ProjectWizardPro
       });
       const projectId: string = projRes.data.id;
 
-      // 2. 메인 브랜치 생성
-      await branchesApi.createBranch({
-        project_id: projectId,
-        name: '메인',
-        is_main: true,
-      });
+      await branchesApi.createBranch({ project_id: projectId, name: '메인', is_main: true });
 
-      // 3. 주인공 캐릭터 저장
       if (data.heroName.trim()) {
         await charactersApi.createCharacter({
           project_id: projectId,
           name: data.heroName,
           profile_json: {
             role: data.heroRole || '주인공',
-            personality: {
-              traits: data.heroTraits,
-            },
+            personality: { traits: data.heroTraits },
             notes: data.heroDesc || undefined,
           },
         });
       }
 
-      // 4. 세계관 규칙 저장
       if (data.worldSetting.trim()) {
         await worldRulesApi.createWorldRule({
-          project_id: projectId,
-          category: 'geography',
-          title: '배경 설정',
-          rule_text: data.worldSetting,
+          project_id: projectId, category: 'geography',
+          title: '배경 설정', rule_text: data.worldSetting,
         });
       }
       if (data.worldRules.trim()) {
         await worldRulesApi.createWorldRule({
-          project_id: projectId,
-          category: 'general',
-          title: '핵심 세계관 규칙',
-          rule_text: data.worldRules,
+          project_id: projectId, category: 'general',
+          title: '핵심 세계관 규칙', rule_text: data.worldRules,
         });
       }
 
-      // 5. 스타일 프로필 저장
       if (data.pov || data.tone || data.styleNote) {
-        const styleData = {
-          pov: data.pov,
-          tone: data.tone,
-          sentence_style: '중문 위주',
-          summary: [
-            data.pov,
-            data.tone,
-            data.styleNote,
-          ].filter(Boolean).join(', '),
-        };
         await worldRulesApi.createWorldRule({
           project_id: projectId,
           category: '_ai_style',
           title: 'AI 문체 프로필',
-          rule_text: JSON.stringify(styleData),
+          rule_text: JSON.stringify({
+            pov: data.pov, tone: data.tone, sentence_style: '중문 위주',
+            summary: [data.pov, data.tone, data.styleNote].filter(Boolean).join(', '),
+          }),
         });
       }
 
@@ -231,6 +353,19 @@ export default function ProjectWizard({ onComplete, onCancel }: ProjectWizardPro
         ? 'bg-blue-600 border-blue-600 text-white'
         : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-blue-400'
     }`;
+
+  const aiBtn = (stepNum: number, label: string, onClick: () => void, disabled?: boolean) => (
+    <button
+      onClick={onClick}
+      disabled={isGenerating || disabled}
+      className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-purple-600 hover:bg-purple-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg transition shrink-0"
+    >
+      {generatingStep === stepNum
+        ? <Loader2 size={12} className="animate-spin" />
+        : <Sparkles size={12} />}
+      {generatingStep === stepNum ? 'AI 생성 중...' : label}
+    </button>
+  );
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -295,7 +430,10 @@ export default function ProjectWizard({ onComplete, onCancel }: ProjectWizardPro
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2">장르</label>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-sm font-semibold text-gray-800 dark:text-gray-200">장르</label>
+                  {aiBtn(1, 'AI 추천', generateStep1, !data.title.trim())}
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {GENRES.map((g) => (
                     <span key={g} onClick={() => set('genre', data.genre === g ? '' : g)} className={chipClass(data.genre === g)}>{g}</span>
@@ -304,7 +442,9 @@ export default function ProjectWizard({ onComplete, onCancel }: ProjectWizardPro
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2">주제 <span className="text-gray-400 font-normal text-xs">(복수 선택)</span></label>
+                <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2">
+                  주제 <span className="text-gray-400 font-normal text-xs">(복수 선택)</span>
+                </label>
                 <div className="flex flex-wrap gap-2">
                   {THEMES.map((t) => (
                     <span key={t} onClick={() => toggleArr('themes', t)} className={chipClass(data.themes.includes(t))}>{t}</span>
@@ -319,21 +459,15 @@ export default function ProjectWizard({ onComplete, onCancel }: ProjectWizardPro
             <>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-sm font-semibold text-gray-800 dark:text-gray-200">시놉시스</label>
-                <button
-                  onClick={generateSynopsis}
-                  disabled={isGenerating}
-                  className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white rounded-lg transition"
-                >
-                  <Sparkles size={12} className={isGenerating ? 'animate-spin' : ''} />
-                  {isGenerating ? 'AI 생성 중...' : 'AI로 작성'}
-                </button>
+                {aiBtn(2, 'AI로 작성', generateSynopsis)}
               </div>
               <textarea
                 value={data.synopsis}
                 onChange={(e) => set('synopsis', e.target.value)}
-                placeholder={`예: 평범한 회사원 김지현은 어느 날 눈을 떠보니 자신이 즐겨 읽던 소설 속 악녀로 빙의해 있었다. 원작에서 비참한 최후를 맞이하는 이 캐릭터로서 살아남기 위해, 그녀는 모든 것을 바꿔야 한다...`}
+                placeholder="예: 평범한 회사원 김지현은 어느 날 눈을 떠보니 자신이 즐겨 읽던 소설 속 악녀로 빙의해 있었다..."
                 rows={6}
-                className="w-full px-4 py-3 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400 leading-relaxed"
+                disabled={generatingStep === 2}
+                className="w-full px-4 py-3 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400 leading-relaxed disabled:opacity-60"
               />
               <p className="text-xs text-gray-400 dark:text-gray-500">이 단계는 건너뛰어도 됩니다. 나중에 언제든지 수정할 수 있어요.</p>
             </>
@@ -342,47 +476,63 @@ export default function ProjectWizard({ onComplete, onCancel }: ProjectWizardPro
           {/* Step 3: 주인공 */}
           {step === 3 && (
             <>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  {data.synopsis ? '시놉시스를 바탕으로 주인공을 생성합니다.' : '장르와 제목을 바탕으로 주인공을 생성합니다.'}
+                </p>
+                {aiBtn(3, 'AI로 생성', generateProtagonist)}
+              </div>
+
+              {generatingStep === 3 && (
+                <div className="flex items-center gap-2 px-4 py-3 bg-purple-50 dark:bg-purple-900/20 rounded-xl text-sm text-purple-700 dark:text-purple-300">
+                  <Loader2 size={14} className="animate-spin shrink-0" />
+                  AI가 주인공을 설계하고 있습니다...
+                </div>
+              )}
+
+              <div className={`space-y-4 transition-opacity ${generatingStep === 3 ? 'opacity-40 pointer-events-none' : ''}`}>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1.5">이름</label>
+                    <input
+                      type="text"
+                      value={data.heroName}
+                      onChange={(e) => set('heroName', e.target.value)}
+                      placeholder="예: 이재환, 세라피나"
+                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1.5">역할</label>
+                    <input
+                      type="text"
+                      value={data.heroRole}
+                      onChange={(e) => set('heroRole', e.target.value)}
+                      placeholder="예: 주인공, 마법사, 황제"
+                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1.5">이름</label>
+                  <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2">성격 특성 <span className="text-gray-400 font-normal text-xs">(복수 선택)</span></label>
+                  <div className="flex flex-wrap gap-2">
+                    {TRAITS.map((t) => (
+                      <span key={t} onClick={() => toggleArr('heroTraits', t)} className={chipClass(data.heroTraits.includes(t))}>{t}</span>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1.5">한 줄 소개</label>
                   <input
                     type="text"
-                    value={data.heroName}
-                    onChange={(e) => set('heroName', e.target.value)}
-                    placeholder="예: 이재환, 세라피나"
+                    value={data.heroDesc}
+                    onChange={(e) => set('heroDesc', e.target.value)}
+                    placeholder="예: 전직 마법사이지만 모든 능력을 잃고 평민으로 살아가는 인물"
                     className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400"
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1.5">역할</label>
-                  <input
-                    type="text"
-                    value={data.heroRole}
-                    onChange={(e) => set('heroRole', e.target.value)}
-                    placeholder="예: 주인공, 마법사, 황제"
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2">성격 특성 <span className="text-gray-400 font-normal text-xs">(복수 선택)</span></label>
-                <div className="flex flex-wrap gap-2">
-                  {TRAITS.map((t) => (
-                    <span key={t} onClick={() => toggleArr('heroTraits', t)} className={chipClass(data.heroTraits.includes(t))}>{t}</span>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1.5">한 줄 소개</label>
-                <input
-                  type="text"
-                  value={data.heroDesc}
-                  onChange={(e) => set('heroDesc', e.target.value)}
-                  placeholder="예: 전직 마법사이지만 모든 능력을 잃고 평민으로 살아가는 인물"
-                  className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400"
-                />
               </div>
               <p className="text-xs text-gray-400 dark:text-gray-500">이 단계는 건너뛰어도 됩니다. 에디터에서 더 상세히 설정할 수 있어요.</p>
             </>
@@ -391,26 +541,42 @@ export default function ProjectWizard({ onComplete, onCancel }: ProjectWizardPro
           {/* Step 4: 세계관 */}
           {step === 4 && (
             <>
-              <div>
-                <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1.5">배경 설명</label>
-                <textarea
-                  value={data.worldSetting}
-                  onChange={(e) => set('worldSetting', e.target.value)}
-                  placeholder="예: 마법이 사라진 지 300년이 지난 중세 왕국. 귀족과 평민 사이의 계급 갈등이 극에 달해 있으며, 비밀 결사가 혁명을 준비 중이다..."
-                  rows={4}
-                  className="w-full px-4 py-3 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400 leading-relaxed"
-                />
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  {data.heroName ? `${data.heroName}의 이야기가 펼쳐질 세계를 만듭니다.` : '시놉시스를 바탕으로 세계관을 생성합니다.'}
+                </p>
+                {aiBtn(4, 'AI로 생성', generateWorld)}
               </div>
 
-              <div>
-                <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1.5">핵심 규칙 / 세계관 설정</label>
-                <textarea
-                  value={data.worldRules}
-                  onChange={(e) => set('worldRules', e.target.value)}
-                  placeholder="예: 마법을 사용하면 수명이 단축된다. 왕족만이 용을 계약수로 삼을 수 있다. 사후 세계는 존재하지 않는다..."
-                  rows={3}
-                  className="w-full px-4 py-3 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400 leading-relaxed"
-                />
+              {generatingStep === 4 && (
+                <div className="flex items-center gap-2 px-4 py-3 bg-purple-50 dark:bg-purple-900/20 rounded-xl text-sm text-purple-700 dark:text-purple-300">
+                  <Loader2 size={14} className="animate-spin shrink-0" />
+                  AI가 세계관을 구축하고 있습니다...
+                </div>
+              )}
+
+              <div className={`space-y-4 transition-opacity ${generatingStep === 4 ? 'opacity-40 pointer-events-none' : ''}`}>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1.5">배경 설명</label>
+                  <textarea
+                    value={data.worldSetting}
+                    onChange={(e) => set('worldSetting', e.target.value)}
+                    placeholder="예: 마법이 사라진 지 300년이 지난 중세 왕국..."
+                    rows={4}
+                    className="w-full px-4 py-3 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400 leading-relaxed"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1.5">핵심 규칙 / 세계관 설정</label>
+                  <textarea
+                    value={data.worldRules}
+                    onChange={(e) => set('worldRules', e.target.value)}
+                    placeholder="예: 마법을 사용하면 수명이 단축된다..."
+                    rows={3}
+                    className="w-full px-4 py-3 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400 leading-relaxed"
+                  />
+                </div>
               </div>
               <p className="text-xs text-gray-400 dark:text-gray-500">이 단계는 건너뛰어도 됩니다. 왼쪽 사이드바의 세계관 탭에서 언제든 추가할 수 있어요.</p>
             </>
@@ -419,47 +585,63 @@ export default function ProjectWizard({ onComplete, onCancel }: ProjectWizardPro
           {/* Step 5: 스타일 + 최종 확인 */}
           {step === 5 && (
             <>
-              <div>
-                <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2">시점</label>
-                <div className="flex gap-2">
-                  {POV_OPTIONS.map((p) => (
-                    <button
-                      key={p}
-                      onClick={() => set('pov', p)}
-                      className={`flex-1 py-2 text-sm rounded-xl border transition ${
-                        data.pov === p
-                          ? 'bg-blue-600 border-blue-600 text-white'
-                          : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-blue-400'
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  이 소설의 분위기에 맞는 글쓰기 스타일을 추천받으세요.
+                </p>
+                {aiBtn(5, 'AI로 추천', generateStyle)}
               </div>
 
-              <div>
-                <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2">분위기 / 톤</label>
-                <div className="flex flex-wrap gap-2">
-                  {TONES.map((t) => (
-                    <span key={t} onClick={() => set('tone', data.tone === t ? '' : t)} className={chipClass(data.tone === t)}>{t}</span>
-                  ))}
+              {generatingStep === 5 && (
+                <div className="flex items-center gap-2 px-4 py-3 bg-purple-50 dark:bg-purple-900/20 rounded-xl text-sm text-purple-700 dark:text-purple-300">
+                  <Loader2 size={14} className="animate-spin shrink-0" />
+                  AI가 최적의 스타일을 분석하고 있습니다...
                 </div>
-              </div>
+              )}
 
-              <div>
-                <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1.5">글쓰기 지침 <span className="text-gray-400 font-normal text-xs">(선택)</span></label>
-                <input
-                  type="text"
-                  value={data.styleNote}
-                  onChange={(e) => set('styleNote', e.target.value)}
-                  placeholder="예: 대사보다 내면 묘사 중심, 문장은 간결하게"
-                  className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400"
-                />
+              <div className={`space-y-5 transition-opacity ${generatingStep === 5 ? 'opacity-40 pointer-events-none' : ''}`}>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2">시점</label>
+                  <div className="flex gap-2">
+                    {POV_OPTIONS.map((p) => (
+                      <button
+                        key={p}
+                        onClick={() => set('pov', p)}
+                        className={`flex-1 py-2 text-sm rounded-xl border transition ${
+                          data.pov === p
+                            ? 'bg-blue-600 border-blue-600 text-white'
+                            : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-blue-400'
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2">분위기 / 톤</label>
+                  <div className="flex flex-wrap gap-2">
+                    {TONES.map((t) => (
+                      <span key={t} onClick={() => set('tone', data.tone === t ? '' : t)} className={chipClass(data.tone === t)}>{t}</span>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1.5">글쓰기 지침 <span className="text-gray-400 font-normal text-xs">(선택)</span></label>
+                  <input
+                    type="text"
+                    value={data.styleNote}
+                    onChange={(e) => set('styleNote', e.target.value)}
+                    placeholder="예: 대사보다 내면 묘사 중심, 문장은 간결하게"
+                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400"
+                  />
+                </div>
               </div>
 
               {/* Summary */}
-              <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-4 bg-gray-50 dark:bg-gray-800 space-y-2 text-sm">
+              <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-4 bg-gray-50 dark:bg-gray-800 space-y-2 text-sm mt-2">
                 <p className="font-semibold text-gray-800 dark:text-gray-200 mb-3">📋 설정 요약</p>
                 <Row label="제목" value={data.title} required />
                 <Row label="장르" value={data.genre || '—'} />
@@ -480,7 +662,8 @@ export default function ProjectWizard({ onComplete, onCancel }: ProjectWizardPro
             {step > 1 && (
               <button
                 onClick={() => setStep((s) => s - 1)}
-                className="flex items-center gap-1.5 px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition"
+                disabled={isGenerating}
+                className="flex items-center gap-1.5 px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-40 rounded-lg transition"
               >
                 <ChevronLeft size={16} /> 이전
               </button>
@@ -488,11 +671,11 @@ export default function ProjectWizard({ onComplete, onCancel }: ProjectWizardPro
           </div>
 
           <div className="flex items-center gap-3">
-            {/* 선택 단계 건너뛰기 (step 2~4) */}
             {step >= 2 && step <= 4 && (
               <button
                 onClick={() => setStep((s) => s + 1)}
-                className="text-sm text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition"
+                disabled={isGenerating}
+                className="text-sm text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 disabled:opacity-40 transition"
               >
                 건너뛰기
               </button>
@@ -501,7 +684,7 @@ export default function ProjectWizard({ onComplete, onCancel }: ProjectWizardPro
             {step < 5 ? (
               <button
                 onClick={() => setStep((s) => s + 1)}
-                disabled={!canGoNext}
+                disabled={!canGoNext || isGenerating}
                 className="flex items-center gap-1.5 px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-sm font-medium rounded-xl transition"
               >
                 다음 <ChevronRight size={16} />
@@ -509,10 +692,11 @@ export default function ProjectWizard({ onComplete, onCancel }: ProjectWizardPro
             ) : (
               <button
                 onClick={handleCreate}
-                disabled={isCreating}
+                disabled={isCreating || isGenerating}
                 className="flex items-center gap-2 px-6 py-2 bg-green-600 hover:bg-green-700 disabled:opacity-40 text-white text-sm font-semibold rounded-xl transition"
               >
-                {isCreating ? '생성 중...' : '🚀 프로젝트 생성'}
+                {isCreating ? <Loader2 size={14} className="animate-spin" /> : '🚀'}
+                {isCreating ? '생성 중...' : '프로젝트 생성'}
               </button>
             )}
           </div>

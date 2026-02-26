@@ -1,5 +1,5 @@
 """
-AI Service - Claude API integration for story consistency checks and writing assistant
+AI Service - OpenAI GPT-4o-mini integration for story consistency checks and writing assistant
 """
 
 import json
@@ -8,7 +8,7 @@ from typing import Generator, List, Optional
 from uuid import UUID
 
 from sqlalchemy.orm import Session
-from anthropic import Anthropic
+from openai import OpenAI
 
 from app.config import settings
 from app.models.ai_check import AICheck
@@ -18,12 +18,14 @@ from app.models.world_rule import WorldRule
 
 logger = logging.getLogger(__name__)
 
-# Initialize Anthropic client
-client = Anthropic()
+MODEL = "gpt-4o-mini"
+
+# Initialize OpenAI client
+client = OpenAI(api_key=settings.OPENAI_API_KEY)
 
 
 class AIService:
-    """AI consistency check and writing assistant service using Claude API"""
+    """AI consistency check and writing assistant service using OpenAI API"""
 
     @staticmethod
     def chat_stream(
@@ -34,42 +36,35 @@ class AIService:
         message: str,
         action: Optional[str] = None,
     ) -> Generator[str, None, None]:
-        """
-        Stream a chat response for writing assistance.
-
-        Args:
-            db: Database session
-            project_id: Current project ID
-            chapter_id: Current chapter ID
-            chapter_content: Current chapter text
-            message: User message
-            action: Optional quick action type
-
-        Yields:
-            SSE-formatted text chunks
-        """
-        if not settings.ANTHROPIC_API_KEY:
+        if not settings.OPENAI_API_KEY:
             yield "data: API 키가 설정되지 않았습니다.\n\n"
             yield "data: [DONE]\n\n"
             return
 
         try:
-            # Load project context
-            characters = db.query(Character).filter(
-                Character.project_id == project_id
-            ).all()
-            world_rules = db.query(WorldRule).filter(
-                WorldRule.project_id == project_id
-            ).all()
+            try:
+                UUID(str(project_id))
+                valid_uuid = True
+            except (ValueError, AttributeError):
+                valid_uuid = False
 
-            # Build system prompt
+            if valid_uuid:
+                characters = db.query(Character).filter(
+                    Character.project_id == project_id
+                ).all()
+                world_rules = db.query(WorldRule).filter(
+                    WorldRule.project_id == project_id
+                ).all()
+            else:
+                characters = []
+                world_rules = []
+
             system_prompt = AIService._build_chat_system_prompt(
                 characters=characters,
                 world_rules=world_rules,
                 chapter_content=chapter_content,
             )
 
-            # Build user message with action context
             user_message = message
             if action:
                 action_context = {
@@ -84,16 +79,18 @@ class AIService:
                 if action in action_context:
                     user_message = f"[작업: {action_context[action]}]\n\n{message}"
 
-            # Stream response
-            with client.messages.stream(
-                model="claude-sonnet-4-5-20250929",
+            stream = client.chat.completions.create(
+                model=MODEL,
                 max_tokens=2000,
-                system=system_prompt,
                 messages=[
+                    {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_message},
                 ],
-            ) as stream:
-                for text in stream.text_stream:
+                stream=True,
+            )
+            for chunk in stream:
+                text = chunk.choices[0].delta.content
+                if text:
                     yield f"data: {json.dumps({'text': text}, ensure_ascii=False)}\n\n"
 
             yield "data: [DONE]\n\n"
@@ -112,13 +109,7 @@ class AIService:
         synopsis: str,
         chapter_count: int,
     ) -> Generator[str, None, None]:
-        """
-        Stream a plot structure generation response.
-
-        Yields:
-            SSE-formatted JSON chunks with chapter plot data
-        """
-        if not settings.ANTHROPIC_API_KEY:
+        if not settings.OPENAI_API_KEY:
             yield "data: API 키가 설정되지 않았습니다.\n\n"
             yield "data: [DONE]\n\n"
             return
@@ -132,7 +123,6 @@ class AIService:
                 WorldRule.deleted_at == None,
             ).all()
 
-            # Build context
             char_info = ""
             if characters:
                 lines = []
@@ -171,13 +161,18 @@ class AIService:
 
             user_message = f"제목: {title}\n\n시놉시스:\n{synopsis}\n\n위 시놉시스를 바탕으로 {chapter_count}개 챕터의 플롯 구조를 생성해주세요."
 
-            with client.messages.stream(
-                model="claude-sonnet-4-5-20250929",
+            stream = client.chat.completions.create(
+                model=MODEL,
                 max_tokens=4000,
-                system=system_prompt,
-                messages=[{"role": "user", "content": user_message}],
-            ) as stream:
-                for text in stream.text_stream:
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_message},
+                ],
+                stream=True,
+            )
+            for chunk in stream:
+                text = chunk.choices[0].delta.content
+                if text:
                     yield f"data: {json.dumps({'text': text}, ensure_ascii=False)}\n\n"
 
             yield "data: [DONE]\n\n"
@@ -196,11 +191,7 @@ class AIService:
         tone: str,
         extra: str,
     ) -> Generator[str, None, None]:
-        """
-        Stream world-building content generation.
-        Output format uses ## headers per category so client can parse and save.
-        """
-        if not settings.ANTHROPIC_API_KEY:
+        if not settings.OPENAI_API_KEY:
             yield "data: API 키가 설정되지 않았습니다.\n\n"
             yield "data: [DONE]\n\n"
             return
@@ -241,12 +232,15 @@ class AIService:
 ## 핵심 갈등/규칙
 (세계를 움직이는 핵심 갈등, 반드시 지켜야 할 세계관 규칙, 복선 요소)"""
 
-            with client.messages.stream(
-                model="claude-sonnet-4-5-20250929",
+            stream = client.chat.completions.create(
+                model=MODEL,
                 max_tokens=4000,
                 messages=[{"role": "user", "content": prompt}],
-            ) as stream:
-                for text in stream.text_stream:
+                stream=True,
+            )
+            for chunk in stream:
+                text = chunk.choices[0].delta.content
+                if text:
                     yield f"data: {json.dumps({'text': text}, ensure_ascii=False)}\n\n"
 
             yield "data: [DONE]\n\n"
@@ -258,17 +252,10 @@ class AIService:
 
     @staticmethod
     def analyze_style(db: Session, project_id: str) -> dict:
-        """
-        Analyze writing style from existing chapters and save to WorldRule.
-
-        Returns:
-            dict with pov, sentence_style, tone, summary
-        """
-        if not settings.ANTHROPIC_API_KEY:
+        if not settings.OPENAI_API_KEY:
             return {"error": "API 키가 설정되지 않았습니다."}
 
         try:
-            # Collect text from all chapters in the project
             from app.models.branch import Branch
             branches = db.query(Branch).filter(
                 Branch.project_id == project_id,
@@ -316,18 +303,17 @@ JSON 형식:
   "summary": "AI 프롬프트에 삽입할 한 줄 문체 설명 (예: 3인칭 전지적 시점, 간결한 단문, 감정 절제된 담담한 문체)"
 }}"""
 
-            message = client.messages.create(
-                model="claude-sonnet-4-5-20250929",
+            response = client.chat.completions.create(
+                model=MODEL,
                 max_tokens=500,
                 messages=[{"role": "user", "content": prompt}],
             )
 
-            response_text = message.content[0].text
+            response_text = response.choices[0].message.content
             json_start = response_text.find("{")
             json_end = response_text.rfind("}") + 1
             style_data = json.loads(response_text[json_start:json_end])
 
-            # Upsert style profile into WorldRule
             existing = db.query(WorldRule).filter(
                 WorldRule.project_id == project_id,
                 WorldRule.category == "_ai_style",
@@ -357,19 +343,7 @@ JSON 형식:
 
     @staticmethod
     def analyze_reference(db: Session, project_id: str, reference_text: str, source_title: str) -> dict:
-        """
-        Analyze a reference text's writing techniques and save to WorldRule.
-
-        Args:
-            db: Database session
-            project_id: Current project ID
-            reference_text: The reference text to analyze
-            source_title: Title/source of the reference
-
-        Returns:
-            dict with analysis results
-        """
-        if not settings.ANTHROPIC_API_KEY:
+        if not settings.OPENAI_API_KEY:
             return {"error": "API 키가 설정되지 않았습니다."}
 
         try:
@@ -390,25 +364,23 @@ JSON 형식:
   "summary": "이 레퍼런스에서 배울 핵심 기법 한 줄 요약"
 }}"""
 
-            message = client.messages.create(
-                model="claude-sonnet-4-5-20250929",
+            response = client.chat.completions.create(
+                model=MODEL,
                 max_tokens=1000,
                 messages=[{"role": "user", "content": prompt}],
             )
 
-            response_text = message.content[0].text
+            response_text = response.choices[0].message.content
             json_start = response_text.find("{")
             json_end = response_text.rfind("}") + 1
             analysis = json.loads(response_text[json_start:json_end])
 
-            # Build stored JSON structure
             stored_data = {
                 "source_title": source_title,
                 "original_text": reference_text[:500],
                 "analysis": analysis,
             }
 
-            # Save as WorldRule with category="_ai_reference"
             new_rule = WorldRule(
                 project_id=project_id,
                 category="_ai_reference",
@@ -431,23 +403,10 @@ JSON 형식:
 
     @staticmethod
     def compare_with_reference(db: Session, project_id: str, reference_id: str, user_text: str) -> dict:
-        """
-        Compare user's text with a saved reference analysis.
-
-        Args:
-            db: Database session
-            project_id: Current project ID
-            reference_id: ID of the saved reference WorldRule
-            user_text: User's writing to compare
-
-        Returns:
-            dict with comparison results
-        """
-        if not settings.ANTHROPIC_API_KEY:
+        if not settings.OPENAI_API_KEY:
             return {"error": "API 키가 설정되지 않았습니다."}
 
         try:
-            # Load reference from DB
             reference_rule = db.query(WorldRule).filter(
                 WorldRule.id == reference_id,
                 WorldRule.project_id == project_id,
@@ -479,13 +438,13 @@ JSON 형식:
   "overall_advice": "종합 개선 포인트 2-3줄"
 }}"""
 
-            message = client.messages.create(
-                model="claude-sonnet-4-5-20250929",
+            response = client.chat.completions.create(
+                model=MODEL,
                 max_tokens=1500,
                 messages=[{"role": "user", "content": prompt}],
             )
 
-            response_text = message.content[0].text
+            response_text = response.choices[0].message.content
             json_start = response_text.find("{")
             json_end = response_text.rfind("}") + 1
             comparison = json.loads(response_text[json_start:json_end])
@@ -505,14 +464,12 @@ JSON 형식:
         world_rules: list,
         chapter_content: str,
     ) -> str:
-        """Build system prompt for chat with project context"""
         parts = [
             "당신은 소설 작가를 돕는 AI 글쓰기 어시스턴트입니다.",
             "한국어로 대답하세요. 작가의 문체와 스타일을 존중하면서 도움을 제공하세요.",
             "이어쓰기를 할 때는 기존 문체, 시점, 분위기를 유지하세요.",
         ]
 
-        # Inject style profile if available
         style_rule = next((r for r in world_rules if r.category == "_ai_style"), None)
         if style_rule:
             try:
@@ -523,7 +480,6 @@ JSON 형식:
             except Exception:
                 pass
 
-        # Inject reference technique summaries if available
         ref_rules = [r for r in world_rules if r.category == "_ai_reference"]
         if ref_rules:
             summaries = []
@@ -568,37 +524,25 @@ JSON 형식:
         characters: List[dict],
         world_rules: List[dict],
     ) -> List[dict]:
-        """
-        Check chapter content for consistency with character and world rule settings
-        """
-        if not settings.ANTHROPIC_API_KEY:
-            logger.warning("ANTHROPIC_API_KEY not set, skipping AI check")
+        if not settings.OPENAI_API_KEY:
             return []
 
         try:
             prompt = AIService._build_consistency_check_prompt(
-                chapter_content,
-                characters,
-                world_rules,
+                chapter_content, characters, world_rules,
             )
 
-            message = client.messages.create(
-                model="claude-sonnet-4-5-20250929",
+            response = client.chat.completions.create(
+                model=MODEL,
                 max_tokens=2000,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": prompt,
-                    }
-                ],
+                messages=[{"role": "user", "content": prompt}],
             )
 
-            response_text = message.content[0].text
+            response_text = response.choices[0].message.content
             checks = AIService._parse_consistency_checks(response_text)
 
             chapter = db.query(Chapter).filter(Chapter.id == chapter_id).first()
             if not chapter:
-                logger.error(f"Chapter {chapter_id} not found")
                 return []
 
             for check in checks:
@@ -628,32 +572,22 @@ JSON 형식:
         chapter_content: str,
         existing_entities: dict,
     ) -> List[dict]:
-        """
-        Extract new entities (characters, locations, items) from chapter
-        """
-        if not settings.ANTHROPIC_API_KEY:
+        if not settings.OPENAI_API_KEY:
             return []
 
         try:
             prompt = AIService._build_entity_extraction_prompt(
-                chapter_content,
-                existing_entities,
+                chapter_content, existing_entities,
             )
 
-            message = client.messages.create(
-                model="claude-sonnet-4-5-20250929",
+            response = client.chat.completions.create(
+                model=MODEL,
                 max_tokens=1500,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": prompt,
-                    }
-                ],
+                messages=[{"role": "user", "content": prompt}],
             )
 
-            response_text = message.content[0].text
-            entities = AIService._parse_extracted_entities(response_text)
-            return entities
+            response_text = response.choices[0].message.content
+            return AIService._parse_extracted_entities(response_text)
 
         except Exception as e:
             logger.error(f"Entity extraction failed: {str(e)}")
@@ -661,7 +595,6 @@ JSON 형식:
 
     @staticmethod
     def _extract_text_from_json(content_json: dict, max_chars: int = 6000) -> str:
-        """TipTap JSON에서 평문 텍스트 추출"""
         parts: list[str] = []
 
         def traverse(node):
@@ -682,14 +615,7 @@ JSON 형식:
 
     @staticmethod
     def deep_check_chapter(db: Session, chapter_id: UUID, project_id: str) -> dict:
-        """
-        심층 일관성 검증:
-          1) 캐릭터 말투/성격 일관성
-          2) 이전 챕터 대비 플롯 연속성
-          3) 문체 일관성
-        결과를 AICheck 테이블에 저장 후 반환.
-        """
-        if not settings.ANTHROPIC_API_KEY:
+        if not settings.OPENAI_API_KEY:
             return {"error": "API 키가 설정되지 않았습니다"}
 
         chapter = db.query(Chapter).filter(Chapter.id == chapter_id).first()
@@ -700,7 +626,6 @@ JSON 형식:
         if not chapter_text.strip():
             return {"error": "챕터 내용이 없습니다"}
 
-        # 캐릭터 프로필
         characters = db.query(Character).filter(
             Character.project_id == project_id,
             Character.deleted_at.is_(None),
@@ -718,7 +643,6 @@ JSON 형식:
                 "weaknesses": pers.get("weaknesses", []),
             })
 
-        # 이전 챕터 3개 (같은 브랜치, 낮은 order_index)
         prev_chapters = (
             db.query(Chapter)
             .filter(
@@ -735,7 +659,6 @@ JSON 형식:
             for pc in reversed(prev_chapters)
         ) or "없음 (첫 챕터)"
 
-        # 문체 프로필
         style_rule = db.query(WorldRule).filter(
             WorldRule.project_id == project_id,
             WorldRule.category == "_ai_style",
@@ -791,17 +714,16 @@ JSON 형식:
 }}"""
 
         try:
-            message = client.messages.create(
-                model="claude-sonnet-4-5-20250929",
+            response = client.chat.completions.create(
+                model=MODEL,
                 max_tokens=2500,
                 messages=[{"role": "user", "content": prompt}],
             )
-            text = message.content[0].text
+            text = response.choices[0].message.content
             j_start = text.find("{")
             j_end = text.rfind("}") + 1
             result = json.loads(text[j_start:j_end])
 
-            # AICheck 저장
             chapter_uuid = chapter.id
             proj_uuid = chapter.project_id
             for issue in result.get("voice_issues", []):
@@ -839,14 +761,7 @@ JSON 형식:
 
     @staticmethod
     def generate_chapter_digest(db: Session, chapter_id: UUID, project_id: str) -> dict:
-        """
-        챕터 다이제스트 자동 생성:
-        - 챕터 요약 (2-3문장)
-        - 등장 캐릭터별 행동·감정 변화
-        - 핵심 플롯 이벤트
-        WorldRule category='_chapter_digest' 로 저장.
-        """
-        if not settings.ANTHROPIC_API_KEY:
+        if not settings.OPENAI_API_KEY:
             return {"error": "API 키가 설정되지 않았습니다"}
 
         chapter = db.query(Chapter).filter(Chapter.id == chapter_id).first()
@@ -882,12 +797,12 @@ JSON 형식:
 }}"""
 
         try:
-            message = client.messages.create(
-                model="claude-sonnet-4-5-20250929",
+            response = client.chat.completions.create(
+                model=MODEL,
                 max_tokens=1500,
                 messages=[{"role": "user", "content": prompt}],
             )
-            text = message.content[0].text
+            text = response.choices[0].message.content
             j_start = text.find("{")
             j_end = text.rfind("}") + 1
             digest = json.loads(text[j_start:j_end])
@@ -895,7 +810,6 @@ JSON 형식:
             digest["chapter_title"] = chapter.title
             digest["order_index"] = chapter.order_index
 
-            # WorldRule에 upsert
             key = f"digest_{str(chapter_id)}"
             existing = db.query(WorldRule).filter(
                 WorldRule.project_id == project_id,
@@ -924,7 +838,6 @@ JSON 형식:
 
     @staticmethod
     def get_progression(db: Session, project_id: str) -> list:
-        """프로젝트의 모든 챕터 다이제스트 반환 (order_index 순)"""
         rules = db.query(WorldRule).filter(
             WorldRule.project_id == project_id,
             WorldRule.category == "_chapter_digest",
@@ -944,13 +857,9 @@ JSON 형식:
     def generate_arc_summary_stream(
         db: Session,
         project_id: str,
-        focus: str = "both",  # "characters" | "plot" | "both"
+        focus: str = "both",
     ) -> Generator[str, None, None]:
-        """
-        캐릭터 아크와 플롯 변화를 서사적으로 스트리밍 요약.
-        focus: "characters" | "plot" | "both"
-        """
-        if not settings.ANTHROPIC_API_KEY:
+        if not settings.OPENAI_API_KEY:
             yield "data: API 키가 설정되지 않았습니다.\n\n"
             yield "data: [DONE]\n\n"
             return
@@ -982,12 +891,15 @@ JSON 형식:
 한국어로, 친절하고 통찰력 있게 작성하세요. 마크다운 헤딩(##)을 활용해 구조화하세요."""
 
         try:
-            with client.messages.stream(
-                model="claude-sonnet-4-5-20250929",
+            stream = client.chat.completions.create(
+                model=MODEL,
                 max_tokens=3000,
                 messages=[{"role": "user", "content": prompt}],
-            ) as stream:
-                for text in stream.text_stream:
+                stream=True,
+            )
+            for chunk in stream:
+                text = chunk.choices[0].delta.content
+                if text:
                     yield f"data: {json.dumps({'text': text}, ensure_ascii=False)}\n\n"
             yield "data: [DONE]\n\n"
         except Exception as e:
@@ -1001,7 +913,6 @@ JSON 형식:
         characters: List[dict],
         world_rules: List[dict],
     ) -> str:
-        """Build consistency check prompt for Claude"""
         characters_str = json.dumps(characters, ensure_ascii=False, indent=2)
         rules_str = json.dumps(world_rules, ensure_ascii=False, indent=2)
 
@@ -1039,7 +950,6 @@ JSON 형식으로 결과를 반환해주세요:
         chapter_content: str,
         existing_entities: dict,
     ) -> str:
-        """Build entity extraction prompt for Claude"""
         return f"""
 이 장면에서 새로운 인물, 장소, 아이템을 찾아주세요.
 
@@ -1063,13 +973,10 @@ JSON 형식으로 반환해주세요:
 
     @staticmethod
     def _parse_consistency_checks(response_text: str) -> List[dict]:
-        """Parse Claude response for consistency checks"""
         try:
             json_start = response_text.find("{")
             json_end = response_text.rfind("}") + 1
-            json_str = response_text[json_start:json_end]
-
-            data = json.loads(json_str)
+            data = json.loads(response_text[json_start:json_end])
             return data.get("checks", [])
         except Exception as e:
             logger.error(f"Failed to parse consistency checks: {str(e)}")
@@ -1077,13 +984,10 @@ JSON 형식으로 반환해주세요:
 
     @staticmethod
     def _parse_extracted_entities(response_text: str) -> List[dict]:
-        """Parse Claude response for extracted entities"""
         try:
             json_start = response_text.find("{")
             json_end = response_text.rfind("}") + 1
-            json_str = response_text[json_start:json_end]
-
-            data = json.loads(json_str)
+            data = json.loads(response_text[json_start:json_end])
             return data.get("entities", [])
         except Exception as e:
             logger.error(f"Failed to parse entities: {str(e)}")

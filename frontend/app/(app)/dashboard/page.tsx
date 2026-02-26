@@ -6,9 +6,10 @@ import { projectsApi } from '@/lib/api-client';
 import { useAuthStore } from '@/lib/store/authStore';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { Plus, BookOpen, Moon, Sun, LogOut, Library } from 'lucide-react';
+import { Plus, BookOpen, Moon, Sun, LogOut, Library, FileJson } from 'lucide-react';
 import ProjectWizard from '@/components/ProjectWizard';
 import DashboardReferenceModal from '@/components/DashboardReferenceModal';
+import SettingsImportModal from '@/components/SettingsImportModal';
 
 interface Project {
   id: string;
@@ -40,6 +41,7 @@ export default function DashboardPage() {
   const [showWizard, setShowWizard] = useState(false);
   const [isDark, setIsDark] = useState(false);
   const [refProject, setRefProject] = useState<{ id: string; title: string } | null>(null);
+  const [importProject, setImportProject] = useState<{ id: string; title: string } | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -193,6 +195,13 @@ export default function DashboardPage() {
                     >
                       <Library size={13} />
                     </button>
+                    <button
+                      onClick={(e) => { e.preventDefault(); setImportProject({ id: project.id, title: project.title }); }}
+                      className="p-1 rounded-md text-gray-400 hover:text-blue-500 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition"
+                      title="설정집 임포트"
+                    >
+                      <FileJson size={13} />
+                    </button>
                   </div>
                 </div>
               </Link>
@@ -215,6 +224,15 @@ export default function DashboardPage() {
           projectId={refProject.id}
           projectTitle={refProject.title}
           onClose={() => setRefProject(null)}
+        />
+      )}
+
+      {/* Settings Import Modal */}
+      {importProject && (
+        <SettingsImportModal
+          projectId={importProject.id}
+          projectTitle={importProject.title}
+          onClose={() => setImportProject(null)}
         />
       )}
     </div>
