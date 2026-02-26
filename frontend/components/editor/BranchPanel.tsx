@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronDown, Plus, BookMarked, Layers } from 'lucide-react';
+import { ChevronDown, Plus, BookMarked, Layers, Globe } from 'lucide-react';
 import { chaptersApi, branchesApi, volumesApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import BranchGraph from './BranchGraph/BranchGraph';
+import WorldGeneratorPanel from './WorldGeneratorPanel';
 
 interface Chapter {
   id: string;
@@ -42,14 +43,16 @@ export default function BranchPanel({
   onWidthChange,
 }: BranchPanelProps) {
   const [expandedBranches, setExpandedBranches] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<'list' | 'graph'>('list');
+  const [activeTab, setActiveTab] = useState<'list' | 'graph' | 'world'>('list');
   // volumes per branch: { [branchId]: Volume[] }
   const [branchVolumes, setBranchVolumes] = useState<Record<string, Volume[]>>({});
   const [expandedVolumes, setExpandedVolumes] = useState<string[]>([]);
 
-  const switchTab = (tab: 'list' | 'graph') => {
+  const switchTab = (tab: 'list' | 'graph' | 'world') => {
     setActiveTab(tab);
-    onWidthChange?.(tab === 'graph' ? 480 : 256);
+    if (tab === 'graph') onWidthChange?.(480);
+    else if (tab === 'world') onWidthChange?.(400);
+    else onWidthChange?.(256);
   };
 
   const loadVolumes = async (branchId: string) => {
@@ -215,6 +218,16 @@ export default function BranchPanel({
         >
           그래프
         </button>
+        <button
+          onClick={() => switchTab('world')}
+          className={`flex-1 py-2 text-xs font-medium transition ${
+            activeTab === 'world'
+              ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
+              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+          }`}
+        >
+          세계관
+        </button>
       </div>
 
       {/* Content */}
@@ -323,7 +336,7 @@ export default function BranchPanel({
             </div>
           )}
         </div>
-      ) : (
+      ) : activeTab === 'graph' ? (
         <div className="flex-1 overflow-hidden">
           <BranchGraph
             projectId={projectId}
@@ -332,6 +345,10 @@ export default function BranchPanel({
             onSelectChapter={onSelectChapter}
             onBranchesChange={onBranchesChange}
           />
+        </div>
+      ) : (
+        <div className="flex-1 overflow-y-auto p-4">
+          <WorldGeneratorPanel projectId={projectId} />
         </div>
       )}
     </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertCircle, Info, Zap, Plus, Trash2, Edit2, Download, MessageSquare, Wrench, Wand2, Brain, BookOpen, GitCompare, Globe } from 'lucide-react';
+import { AlertCircle, Info, Zap, Plus, Trash2, Edit2, Download, MessageSquare, Wrench, Wand2, Brain, BookOpen, GitCompare } from 'lucide-react';
 import { aiApi, charactersApi, worldRulesApi, snapshotsApi, aiChecksApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import Modal from '@/components/ui/Modal';
@@ -9,7 +9,6 @@ import AIChatPanel from './AIChatPanel';
 import PlotGeneratorPanel from './PlotGeneratorPanel';
 import StyleProfilePanel from './StyleProfilePanel';
 import ReferenceAnalysisPanel from './ReferenceAnalysisPanel';
-import WorldGeneratorPanel from './WorldGeneratorPanel';
 import DiffModal, { extractPlainText } from './DiffModal';
 
 interface AICheck {
@@ -484,15 +483,6 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
                 스타일 학습
               </h3>
               <StyleProfilePanel projectId={projectId} />
-            </div>
-
-            {/* World Generator */}
-            <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
-              <h3 className="font-medium text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
-                <Globe size={16} />
-                세계관 생성기
-              </h3>
-              <WorldGeneratorPanel projectId={projectId} />
             </div>
 
             {/* Reference Analysis */}
