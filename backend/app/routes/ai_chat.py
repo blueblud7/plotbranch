@@ -359,3 +359,142 @@ async def delete_reference(
     except Exception as e:
         logger.error(f"Delete reference error: {str(e)}")
         raise HTTPException(status_code=500, detail="레퍼런스 삭제 중 오류가 발생했습니다")
+
+
+# ─── 심층 일관성 검증 + 스토리 진행 추적 ────────────────────────────────────
+
+class DeepCheckRequest(BaseModel):
+    project_id: str
+    chapter_id: str
+
+
+class DigestRequest(BaseModel):
+    project_id: str
+    chapter_id: str
+
+
+class ArcSummaryRequest(BaseModel):
+    project_id: str
+    focus: str = "both"  # "characters" | "plot" | "both"
+
+
+@router.post("/api/ai/deep-check")
+async def deep_check_chapter(
+    request: DeepCheckRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """말투·성격·플롯 연속성·문체 심층 검증"""
+    from uuid import UUID
+    from app.models.project import Project
+
+    project = db.query(Project).filter(
+        Project.id == request.project_id,
+        Project.deleted_at.is_(None),
+    ).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="프로젝트를 찾을 수 없습니다")
+    if project.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="접근 권한이 없습니다")
+
+    try:
+        result = AIService.deep_check_chapter(
+            db=db,
+            chapter_id=UUID(request.chapter_id),
+            project_id=request.project_id,
+        )
+        if "error" in result:
+            raise HTTPException(status_code=400, detail=result["error"])
+        return JSONResponse(content=result)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Deep check error: {str(e)}")
+        raise HTTPException(status_code=500, detail="심층 검증 중 오류가 발생했습니다")
+
+
+@router.post("/api/ai/generate-digest")
+async def generate_digest(
+    request: DigestRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """챕터 다이제스트 생성 (요약·캐릭터 변화·플롯 이벤트)"""
+    from uuid import UUID
+    from app.models.project import Project
+
+    project = db.query(Project).filter(
+        Project.id == request.project_id,
+        Project.deleted_at.is_(None),
+    ).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="프로젝트를 찾을 수 없습니다")
+    if project.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="접근 권한이 없습니다")
+
+    try:
+        result = AIService.generate_chapter_digest(
+            db=db,
+            chapter_id=UUID(request.chapter_id),
+            project_id=request.project_id,
+        )
+        if "error" in result:
+            raise HTTPException(status_code=400, detail=result["error"])
+        return JSONResponse(content=result)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Digest error: {str(e)}")
+        raise HTTPException(status_code=500, detail="다이제스트 생성 중 오류가 발생했습니다")
+
+
+@router.get("/api/ai/progression/{project_id}")
+async def get_progression(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """프로젝트 스토리 진행 타임라인 반환"""
+    from app.models.project import Project
+
+    project = db.query(Project).filter(
+        Project.id == project_id,
+        Project.deleted_at.is_(None),
+    ).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="프로젝트를 찾을 수 없습니다")
+    if project.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="접근 권한이 없습니다")
+
+    digests = AIService.get_progression(db=db, project_id=project_id)
+    return JSONResponse(content={"digests": digests})
+
+
+@router.post("/api/ai/arc-summary")
+async def arc_summary_stream(
+    request: ArcSummaryRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """캐릭터 아크·플롯 변화 스트리밍 요약"""
+    from app.models.project import Project
+
+    project = db.query(Project).filter(
+        Project.id == request.project_id,
+        Project.deleted_at.is_(None),
+    ).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="프로젝트를 찾을 수 없습니다")
+    if project.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="접근 권한이 없습니다")
+
+    stream = AIService.generate_arc_summary_stream(
+        db=db,
+        project_id=request.project_id,
+        focus=request.focus,
+    )
+    return StreamingResponse(
+        stream,
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"},
+    )

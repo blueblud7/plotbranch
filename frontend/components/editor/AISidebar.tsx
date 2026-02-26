@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertCircle, Info, Zap, Plus, Trash2, Edit2, Download, MessageSquare, Wrench, Wand2, Brain, BookOpen, GitCompare } from 'lucide-react';
-import { aiApi, charactersApi, worldRulesApi, snapshotsApi, aiChecksApi } from '@/lib/api-client';
+import { AlertCircle, Info, Zap, Plus, Trash2, Edit2, Download, MessageSquare, Wrench, Wand2, Brain, BookOpen, GitCompare, TrendingUp, ShieldCheck } from 'lucide-react';
+import { aiApi, charactersApi, worldRulesApi, snapshotsApi, aiChecksApi, progressionApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import Modal from '@/components/ui/Modal';
 import AIChatPanel from './AIChatPanel';
@@ -10,6 +10,7 @@ import PlotGeneratorPanel from './PlotGeneratorPanel';
 import StyleProfilePanel from './StyleProfilePanel';
 import ReferenceAnalysisPanel from './ReferenceAnalysisPanel';
 import DiffModal, { extractPlainText } from './DiffModal';
+import StoryProgressionPanel from './StoryProgressionPanel';
 
 interface AICheck {
   id: string;
@@ -100,8 +101,10 @@ interface AISidebarProps {
 }
 
 export default function AISidebar({ projectId, chapterId, chapterContent = '', onChapterRestore, selectedText, polishTrigger }: AISidebarProps) {
-  const [activeTab, setActiveTab] = useState<'chat' | 'ai' | 'tools' | 'settings' | 'history'>('chat');
+  const [activeTab, setActiveTab] = useState<'chat' | 'ai' | 'tools' | 'settings' | 'history' | 'progression'>('chat');
   const [isChecking, setIsChecking] = useState(false);
+  const [isDeepChecking, setIsDeepChecking] = useState(false);
+  const [deepCheckResult, setDeepCheckResult] = useState<any>(null);
 
   // AI Tab State
   const [aiChecks, setAIChecks] = useState<AICheck[]>([]);
@@ -379,6 +382,25 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
     }
   };
 
+  const handleRunDeepCheck = async () => {
+    if (!chapterId) {
+      toast.error('챕터를 선택해주세요');
+      return;
+    }
+    setIsDeepChecking(true);
+    setDeepCheckResult(null);
+    try {
+      const res = await progressionApi.deepCheck(projectId, chapterId);
+      setDeepCheckResult(res.data);
+      await loadSavedChecks();
+      toast.success('심층 검증 완료');
+    } catch {
+      toast.error('심층 검증 중 오류가 발생했습니다');
+    } finally {
+      setIsDeepChecking(false);
+    }
+  };
+
   // ===== AI Tab: Saved Checks =====
   const loadSavedChecks = async () => {
     if (!chapterId) return;
@@ -449,6 +471,10 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
         <button onClick={() => setActiveTab('history')} className={tabClass('history')}>
           기록
         </button>
+        <button onClick={() => setActiveTab('progression')} className={tabClass('progression')}>
+          <TrendingUp size={12} className="inline mr-0.5" />
+          추적
+        </button>
       </div>
 
       {/* Content */}
@@ -496,10 +522,17 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
           </div>
         )}
 
+        {/* ===== Progression Tab ===== */}
+        {activeTab === 'progression' && (
+          <div className="p-4">
+            <StoryProgressionPanel projectId={projectId} chapterId={chapterId} />
+          </div>
+        )}
+
         {/* ===== AI Tab ===== */}
         {activeTab === 'ai' && (
           <div className="p-4 space-y-4">
-            {/* Check Button */}
+            {/* 기본 정합성 체크 */}
             <button
               onClick={handleRunAICheck}
               disabled={!chapterId || isChecking}
@@ -508,6 +541,51 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
               <Zap size={18} />
               {isChecking ? '검사 중...' : '정합성 체크'}
             </button>
+
+            {/* 심층 검증 버튼 */}
+            <button
+              onClick={handleRunDeepCheck}
+              disabled={!chapterId || isDeepChecking}
+              className="w-full px-4 py-2 bg-violet-600 hover:bg-violet-700 disabled:bg-gray-400 dark:disabled:bg-gray-600 text-white rounded-lg flex items-center justify-center gap-2 transition font-medium"
+            >
+              <ShieldCheck size={18} />
+              {isDeepChecking ? '심층 분석 중...' : '심층 검증 (말투·플롯·문체)'}
+            </button>
+
+            {/* 심층 검증 결과 */}
+            {deepCheckResult && (
+              <div className="space-y-3 border-t border-gray-200 dark:border-gray-700 pt-3">
+                <p className="text-xs font-semibold text-violet-600 dark:text-violet-400">심층 검증 결과</p>
+                {deepCheckResult.overall && (
+                  <p className="text-sm text-gray-700 dark:text-gray-300 bg-violet-50 dark:bg-violet-900/20 rounded-lg p-2">{deepCheckResult.overall}</p>
+                )}
+                {(['voice_issues', 'plot_issues', 'style_issues'] as const).map((key) => {
+                  const issues = deepCheckResult[key] || [];
+                  if (issues.length === 0) return null;
+                  const labels: Record<string, string> = {
+                    voice_issues: '🗣 말투·성격',
+                    plot_issues: '📖 플롯 연속성',
+                    style_issues: '✍️ 문체',
+                  };
+                  return (
+                    <div key={key}>
+                      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{labels[key]}</p>
+                      {issues.map((issue: any, i: number) => (
+                        <div key={i} className={`p-2 rounded-lg mb-1.5 text-xs border ${
+                          issue.severity === 'error' ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20' :
+                          issue.severity === 'warning' ? 'border-yellow-300 dark:border-yellow-700 bg-yellow-50 dark:bg-yellow-900/20' :
+                          'border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20'
+                        }`}>
+                          {issue.character && <p className="font-semibold text-gray-800 dark:text-gray-200">{issue.character}</p>}
+                          <p className="text-gray-700 dark:text-gray-300">{issue.description}</p>
+                          {issue.snippet && <p className="mt-1 italic text-gray-500 dark:text-gray-400">"{issue.snippet}"</p>}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Current Checks */}
             {aiChecks.length > 0 && (

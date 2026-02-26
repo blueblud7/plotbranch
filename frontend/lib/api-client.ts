@@ -280,6 +280,17 @@ export const searchApi = {
     apiClient.get('/api/search', { params: { project_id: projectId, q: query, ...(type ? { type } : {}) } }),
 };
 
+export const progressionApi = {
+  deepCheck: (projectId: string, chapterId: string) =>
+    apiClient.post('/api/ai/deep-check', { project_id: projectId, chapter_id: chapterId }),
+
+  generateDigest: (projectId: string, chapterId: string) =>
+    apiClient.post('/api/ai/generate-digest', { project_id: projectId, chapter_id: chapterId }),
+
+  getProgression: (projectId: string) =>
+    apiClient.get(`/api/ai/progression/${projectId}`),
+};
+
 export const exportApi = {
   exportProject: (projectId: string, branchId?: string) =>
     apiClient.get(`/api/export/${projectId}`, {

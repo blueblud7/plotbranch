@@ -660,6 +660,342 @@ JSON 형식:
             return []
 
     @staticmethod
+    def _extract_text_from_json(content_json: dict, max_chars: int = 6000) -> str:
+        """TipTap JSON에서 평문 텍스트 추출"""
+        parts: list[str] = []
+
+        def traverse(node):
+            if isinstance(node, dict):
+                if "text" in node:
+                    parts.append(node["text"])
+                if "content" in node:
+                    for child in node["content"]:
+                        traverse(child)
+                    if node.get("type") in ("paragraph", "heading", "blockquote"):
+                        parts.append("\n")
+            elif isinstance(node, list):
+                for item in node:
+                    traverse(item)
+
+        traverse(content_json)
+        return "".join(parts).strip()[:max_chars]
+
+    @staticmethod
+    def deep_check_chapter(db: Session, chapter_id: UUID, project_id: str) -> dict:
+        """
+        심층 일관성 검증:
+          1) 캐릭터 말투/성격 일관성
+          2) 이전 챕터 대비 플롯 연속성
+          3) 문체 일관성
+        결과를 AICheck 테이블에 저장 후 반환.
+        """
+        if not settings.ANTHROPIC_API_KEY:
+            return {"error": "API 키가 설정되지 않았습니다"}
+
+        chapter = db.query(Chapter).filter(Chapter.id == chapter_id).first()
+        if not chapter:
+            return {"error": "챕터를 찾을 수 없습니다"}
+
+        chapter_text = AIService._extract_text_from_json(chapter.content_json or {})
+        if not chapter_text.strip():
+            return {"error": "챕터 내용이 없습니다"}
+
+        # 캐릭터 프로필
+        characters = db.query(Character).filter(
+            Character.project_id == project_id,
+            Character.deleted_at.is_(None),
+        ).all()
+        char_profiles = []
+        for c in characters:
+            p = c.profile_json if isinstance(c.profile_json, dict) else {}
+            pers = p.get("personality", {})
+            char_profiles.append({
+                "name": c.name,
+                "aliases": c.aliases or "",
+                "role": p.get("role", ""),
+                "speech_style": pers.get("speech_style", ""),
+                "traits": pers.get("traits", []),
+                "weaknesses": pers.get("weaknesses", []),
+            })
+
+        # 이전 챕터 3개 (같은 브랜치, 낮은 order_index)
+        prev_chapters = (
+            db.query(Chapter)
+            .filter(
+                Chapter.branch_id == chapter.branch_id,
+                Chapter.order_index < chapter.order_index,
+                Chapter.deleted_at.is_(None),
+            )
+            .order_by(Chapter.order_index.desc())
+            .limit(3)
+            .all()
+        )
+        prev_ctx = "\n\n".join(
+            f"[{pc.title}]\n{AIService._extract_text_from_json(pc.content_json or {}, 600)}"
+            for pc in reversed(prev_chapters)
+        ) or "없음 (첫 챕터)"
+
+        # 문체 프로필
+        style_rule = db.query(WorldRule).filter(
+            WorldRule.project_id == project_id,
+            WorldRule.category == "_ai_style",
+        ).first()
+        style_summary = ""
+        if style_rule:
+            try:
+                style_summary = json.loads(style_rule.rule_text).get("summary", "")
+            except Exception:
+                pass
+
+        prompt = f"""당신은 웹소설 심층 검증 전문가입니다.
+아래 챕터를 세 가지 관점에서 분석하세요.
+
+## 캐릭터 프로필
+{json.dumps(char_profiles, ensure_ascii=False, indent=2)}
+
+## 이전 챕터 내용 (플롯 맥락)
+{prev_ctx}
+
+## 확립된 문체 스타일
+{style_summary or "미설정"}
+
+## 분석 대상 챕터: [{chapter.title}]
+{chapter_text[:4000]}
+
+---
+반드시 아래 JSON 형식으로만 응답하세요. 문제가 없으면 빈 배열 []을 사용하세요:
+{{
+  "voice_issues": [
+    {{
+      "character": "캐릭터 이름",
+      "severity": "error|warning|info",
+      "description": "말투·성격 불일치 설명",
+      "snippet": "해당 대사 또는 행동 (원문 인용)"
+    }}
+  ],
+  "plot_issues": [
+    {{
+      "severity": "error|warning|info",
+      "description": "이전 챕터와 모순되는 내용 설명",
+      "snippet": "해당 문장 (원문 인용)"
+    }}
+  ],
+  "style_issues": [
+    {{
+      "severity": "warning|info",
+      "description": "문체 일관성 문제 설명",
+      "snippet": "해당 문장 (원문 인용)"
+    }}
+  ],
+  "overall": "전반적인 평가 한 줄"
+}}"""
+
+        try:
+            message = client.messages.create(
+                model="claude-sonnet-4-5-20250929",
+                max_tokens=2500,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            text = message.content[0].text
+            j_start = text.find("{")
+            j_end = text.rfind("}") + 1
+            result = json.loads(text[j_start:j_end])
+
+            # AICheck 저장
+            chapter_uuid = chapter.id
+            proj_uuid = chapter.project_id
+            for issue in result.get("voice_issues", []):
+                db.add(AICheck(
+                    chapter_id=chapter_uuid, project_id=proj_uuid,
+                    check_type="voice_consistency",
+                    severity=issue.get("severity", "warning"),
+                    entity_type="character",
+                    entity_name=issue.get("character"),
+                    description=issue.get("description", ""),
+                    context_snippet=issue.get("snippet", "")[:500],
+                ))
+            for issue in result.get("plot_issues", []):
+                db.add(AICheck(
+                    chapter_id=chapter_uuid, project_id=proj_uuid,
+                    check_type="plot_continuity",
+                    severity=issue.get("severity", "warning"),
+                    description=issue.get("description", ""),
+                    context_snippet=issue.get("snippet", "")[:500],
+                ))
+            for issue in result.get("style_issues", []):
+                db.add(AICheck(
+                    chapter_id=chapter_uuid, project_id=proj_uuid,
+                    check_type="style_consistency",
+                    severity=issue.get("severity", "info"),
+                    description=issue.get("description", ""),
+                    context_snippet=issue.get("snippet", "")[:500],
+                ))
+            db.commit()
+            return result
+
+        except Exception as e:
+            logger.error(f"Deep check failed: {str(e)}")
+            return {"error": str(e)}
+
+    @staticmethod
+    def generate_chapter_digest(db: Session, chapter_id: UUID, project_id: str) -> dict:
+        """
+        챕터 다이제스트 자동 생성:
+        - 챕터 요약 (2-3문장)
+        - 등장 캐릭터별 행동·감정 변화
+        - 핵심 플롯 이벤트
+        WorldRule category='_chapter_digest' 로 저장.
+        """
+        if not settings.ANTHROPIC_API_KEY:
+            return {"error": "API 키가 설정되지 않았습니다"}
+
+        chapter = db.query(Chapter).filter(Chapter.id == chapter_id).first()
+        if not chapter:
+            return {"error": "챕터를 찾을 수 없습니다"}
+
+        chapter_text = AIService._extract_text_from_json(chapter.content_json or {})
+        if not chapter_text.strip():
+            return {"error": "챕터 내용이 없습니다"}
+
+        prompt = f"""당신은 소설 편집자입니다. 아래 챕터를 분석해 JSON으로만 반환하세요.
+
+## 챕터: [{chapter.title}]
+{chapter_text[:5000]}
+
+---
+JSON 형식:
+{{
+  "summary": "챕터 전체를 2-3문장으로 요약",
+  "characters": [
+    {{
+      "name": "캐릭터 이름",
+      "actions": "이 챕터에서 한 주요 행동",
+      "emotion": "감정 상태 (예: 분노, 슬픔, 결의)",
+      "development": "캐릭터 변화나 발전 (없으면 null)"
+    }}
+  ],
+  "plot_events": [
+    "핵심 사건 1",
+    "핵심 사건 2"
+  ],
+  "turning_point": "이 챕터의 가장 중요한 전환점 (없으면 null)"
+}}"""
+
+        try:
+            message = client.messages.create(
+                model="claude-sonnet-4-5-20250929",
+                max_tokens=1500,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            text = message.content[0].text
+            j_start = text.find("{")
+            j_end = text.rfind("}") + 1
+            digest = json.loads(text[j_start:j_end])
+            digest["chapter_id"] = str(chapter_id)
+            digest["chapter_title"] = chapter.title
+            digest["order_index"] = chapter.order_index
+
+            # WorldRule에 upsert
+            key = f"digest_{str(chapter_id)}"
+            existing = db.query(WorldRule).filter(
+                WorldRule.project_id == project_id,
+                WorldRule.category == "_chapter_digest",
+                WorldRule.title == key,
+            ).first()
+
+            digest_json = json.dumps(digest, ensure_ascii=False)
+            if existing:
+                existing.rule_text = digest_json
+                from datetime import datetime
+                existing.updated_at = datetime.utcnow()
+            else:
+                db.add(WorldRule(
+                    project_id=project_id,
+                    category="_chapter_digest",
+                    title=key,
+                    rule_text=digest_json,
+                ))
+            db.commit()
+            return digest
+
+        except Exception as e:
+            logger.error(f"Digest generation failed: {str(e)}")
+            return {"error": str(e)}
+
+    @staticmethod
+    def get_progression(db: Session, project_id: str) -> list:
+        """프로젝트의 모든 챕터 다이제스트 반환 (order_index 순)"""
+        rules = db.query(WorldRule).filter(
+            WorldRule.project_id == project_id,
+            WorldRule.category == "_chapter_digest",
+            WorldRule.deleted_at.is_(None),
+        ).all()
+
+        digests = []
+        for r in rules:
+            try:
+                d = json.loads(r.rule_text)
+                digests.append(d)
+            except Exception:
+                continue
+        return sorted(digests, key=lambda x: x.get("order_index", 0))
+
+    @staticmethod
+    def generate_arc_summary_stream(
+        db: Session,
+        project_id: str,
+        focus: str = "both",  # "characters" | "plot" | "both"
+    ) -> Generator[str, None, None]:
+        """
+        캐릭터 아크와 플롯 변화를 서사적으로 스트리밍 요약.
+        focus: "characters" | "plot" | "both"
+        """
+        if not settings.ANTHROPIC_API_KEY:
+            yield "data: API 키가 설정되지 않았습니다.\n\n"
+            yield "data: [DONE]\n\n"
+            return
+
+        digests = AIService.get_progression(db, project_id)
+        if not digests:
+            yield "data: 아직 생성된 챕터 다이제스트가 없습니다. 먼저 각 챕터의 '다이제스트 생성'을 실행하세요.\n\n"
+            yield "data: [DONE]\n\n"
+            return
+
+        digest_text = json.dumps(digests, ensure_ascii=False, indent=2)
+
+        if focus == "characters":
+            instruction = "각 캐릭터가 챕터별로 어떻게 변화하고 성장했는지 캐릭터별로 서술하세요."
+        elif focus == "plot":
+            instruction = "챕터 순서대로 이야기의 핵심 흐름과 전환점을 서술하세요."
+        else:
+            instruction = "캐릭터의 변화와 플롯의 흐름을 통합하여 이야기 전체의 발전을 서술하세요."
+
+        prompt = f"""당신은 소설 분석 전문가입니다.
+아래 챕터별 다이제스트를 바탕으로 이야기의 진행을 분석하세요.
+
+지침: {instruction}
+
+## 챕터별 다이제스트
+{digest_text[:8000]}
+
+---
+한국어로, 친절하고 통찰력 있게 작성하세요. 마크다운 헤딩(##)을 활용해 구조화하세요."""
+
+        try:
+            with client.messages.stream(
+                model="claude-sonnet-4-5-20250929",
+                max_tokens=3000,
+                messages=[{"role": "user", "content": prompt}],
+            ) as stream:
+                for text in stream.text_stream:
+                    yield f"data: {json.dumps({'text': text}, ensure_ascii=False)}\n\n"
+            yield "data: [DONE]\n\n"
+        except Exception as e:
+            logger.error(f"Arc summary failed: {str(e)}")
+            yield f"data: {json.dumps({'text': f'오류: {str(e)}'}, ensure_ascii=False)}\n\n"
+            yield "data: [DONE]\n\n"
+
+    @staticmethod
     def _build_consistency_check_prompt(
         chapter_content: str,
         characters: List[dict],
