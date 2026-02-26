@@ -10,8 +10,10 @@ import Mention from '@tiptap/extension-mention';
 import EditorToolbar from './EditorToolbar';
 import SceneMetaBar from './SceneMetaBar';
 import { useEditorStore } from '@/lib/store/editorStore';
-import { charactersApi } from '@/lib/api-client';
+import { charactersApi, worldRulesApi } from '@/lib/api-client';
 import { createMentionSuggestion } from './mentionSuggestion';
+import { EntityHighlightExtension, EntityItem, setEntityClickHandler } from './EntityHighlightExtension';
+import EntityDetailCard from './EntityDetailCard';
 import './editor.css';
 
 interface Chapter {
@@ -48,8 +50,12 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
   const [charCount, setCharCount] = useState(0);
   const [selectedText, setSelectedText] = useState('');
   const [toolbarPos, setToolbarPos] = useState<{ top: number; left: number } | null>(null);
+  const [activeEntity, setActiveEntity] = useState<EntityItem | null>(null);
+  const [cardPos, setCardPos] = useState<{ x: number; y: number } | null>(null);
   const editorContainerRef = useRef<HTMLDivElement>(null);
   const charactersRef = useRef<MentionCharacter[]>([]);
+  const worldRulesRef = useRef<any[]>([]);
+  const refreshEntityListRef = useRef<() => void>(() => {});
   const { charGoal, focusMode, fontFamily } = useEditorStore();
 
   // Load characters for mention
@@ -89,6 +95,7 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
           return `@${node.attrs.label ?? node.attrs.id}`;
         },
       }),
+      EntityHighlightExtension,
     ],
     content: chapter?.content_json || { type: 'doc', content: [] },
     editorProps: {
@@ -104,6 +111,9 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
         const text = editor.getText();
         setCharCount(calculateCharCount(text));
       }
+    },
+    onFocus: () => {
+      refreshEntityListRef.current();
     },
     onSelectionUpdate: ({ editor }) => {
       const { from, to } = editor.state.selection;
@@ -136,6 +146,64 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
       }
     },
   });
+
+  // Load characters and world rules for entity highlighting
+  const refreshEntityList = useCallback((): void => {
+    if (!projectId || !editor) return;
+
+    const buildEntityList = () => {
+      const characterEntities: EntityItem[] = charactersRef.current.map((c) => ({
+        id: c.id,
+        name: c.name,
+        type: 'character' as const,
+        aliases: c.aliases,
+        data: c,
+      }));
+      const locationEntities: EntityItem[] = worldRulesRef.current.map((r) => ({
+        id: r.id,
+        name: r.title,
+        type: 'location' as const,
+        data: r,
+      }));
+      editor.commands.setEntityList([...characterEntities, ...locationEntities]);
+    };
+
+    charactersApi.listProjectCharacters(projectId).then((res) => {
+      const chars = res.data.map((c: any) => ({
+        id: c.id,
+        name: c.name,
+        aliases: c.aliases,
+        role: c.role,
+      }));
+      charactersRef.current = chars;
+      buildEntityList();
+    }).catch(() => {});
+
+    worldRulesApi.listProjectWorldRules(projectId).then((res) => {
+      const rules = (res.data as any[]).filter(
+        (r) => r.title && !String(r.category || '').startsWith('_ai_')
+      );
+      worldRulesRef.current = rules;
+      buildEntityList();
+    }).catch(() => {});
+  }, [projectId, editor]);
+
+  useEffect(() => {
+    refreshEntityListRef.current = refreshEntityList;
+  }, [refreshEntityList]);
+
+  useEffect(() => {
+    refreshEntityList();
+  }, [refreshEntityList]);
+
+  // Set entity click handler
+  useEffect(() => {
+    if (!editor) return;
+    setEntityClickHandler(editor, (entity, pos) => {
+      setActiveEntity(entity);
+      setCardPos(pos);
+    });
+  }, [editor]);
 
   // Auto-save every 30 seconds
   useEffect(() => {
@@ -255,6 +323,15 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
         )}
         <EditorContent editor={editor} />
       </div>
+
+      {/* Entity Detail Card */}
+      {activeEntity && cardPos && (
+        <EntityDetailCard
+          entity={activeEntity}
+          position={cardPos}
+          onClose={() => { setActiveEntity(null); setCardPos(null); }}
+        />
+      )}
 
       {/* Status Bar */}
       <div className="border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-6 py-3 flex justify-between items-center text-sm text-gray-600 dark:text-gray-400">

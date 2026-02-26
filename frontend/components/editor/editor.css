@@ -215,6 +215,33 @@
   background-color: #1e40af;
 }
 
+/* ===== Entity Highlight Styles ===== */
+.entity-highlight.entity-character {
+  border-bottom: 1.5px dashed #f59e0b;
+  cursor: pointer;
+}
+
+.entity-highlight.entity-character:hover {
+  background-color: #fef3c7;
+}
+
+.entity-highlight.entity-location {
+  border-bottom: 1.5px dashed #14b8a6;
+  cursor: pointer;
+}
+
+.entity-highlight.entity-location:hover {
+  background-color: #ccfbf1;
+}
+
+.dark .entity-highlight.entity-character:hover {
+  background-color: #451a03;
+}
+
+.dark .entity-highlight.entity-location:hover {
+  background-color: #042f2e;
+}
+
 /* ===== Serif Mode ===== */
 .font-serif .ProseMirror {
   font-size: 18px;

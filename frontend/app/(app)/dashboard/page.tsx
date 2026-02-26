@@ -6,8 +6,9 @@ import { projectsApi } from '@/lib/api-client';
 import { useAuthStore } from '@/lib/store/authStore';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { Plus, BookOpen, Moon, Sun, LogOut } from 'lucide-react';
+import { Plus, BookOpen, Moon, Sun, LogOut, Library } from 'lucide-react';
 import ProjectWizard from '@/components/ProjectWizard';
+import DashboardReferenceModal from '@/components/DashboardReferenceModal';
 
 interface Project {
   id: string;
@@ -38,6 +39,7 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [showWizard, setShowWizard] = useState(false);
   const [isDark, setIsDark] = useState(false);
+  const [refProject, setRefProject] = useState<{ id: string; title: string } | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -182,7 +184,16 @@ export default function DashboardPage() {
                     <span>{project.chapter_count} 챕터</span>
                     <span>{project.total_word_count.toLocaleString()} 단어</span>
                   </div>
-                  <span>{formatDate(project.updated_at || project.created_at)}</span>
+                  <div className="flex items-center gap-2">
+                    <span>{formatDate(project.updated_at || project.created_at)}</span>
+                    <button
+                      onClick={(e) => { e.preventDefault(); setRefProject({ id: project.id, title: project.title }); }}
+                      className="p-1 rounded-md text-gray-400 hover:text-purple-500 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition"
+                      title="참고자료"
+                    >
+                      <Library size={13} />
+                    </button>
+                  </div>
                 </div>
               </Link>
             ))}
@@ -195,6 +206,15 @@ export default function DashboardPage() {
         <ProjectWizard
           onComplete={handleWizardComplete}
           onCancel={() => setShowWizard(false)}
+        />
+      )}
+
+      {/* Reference Modal */}
+      {refProject && (
+        <DashboardReferenceModal
+          projectId={refProject.id}
+          projectTitle={refProject.title}
+          onClose={() => setRefProject(null)}
         />
       )}
     </div>
