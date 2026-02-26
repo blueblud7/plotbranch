@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronDown, Plus, BookMarked, Layers, Globe, Download, BarChart2, X } from 'lucide-react';
+import { ChevronDown, Plus, BookMarked, Layers, Download, BarChart2, X } from 'lucide-react';
 import { chaptersApi, branchesApi, volumesApi, exportApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import BranchGraph from './BranchGraph/BranchGraph';

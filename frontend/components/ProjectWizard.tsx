@@ -251,7 +251,6 @@ export default function ProjectWizard({ onComplete, onCancel }: ProjectWizardPro
         <div className="px-6 py-3 border-b border-gray-200 dark:border-gray-700 shrink-0">
           <div className="flex items-center gap-2">
             {STEPS.map((s, i) => {
-              const Icon = s.icon;
               const done = step > s.id;
               const active = step === s.id;
               return (
