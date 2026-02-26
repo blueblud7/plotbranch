@@ -75,6 +75,7 @@ export default function EditorPage() {
   const [leftPanelWidth, setLeftPanelWidth] = useState(256);
   const [selectedText, setSelectedText] = useState('');
   const [polishTrigger, setPolishTrigger] = useState<{ text: string; action: string; id: number } | null>(null);
+  const [insertTrigger, setInsertTrigger] = useState<{ content: string; id: number } | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   // Hydration fix: Only render after mounting
@@ -336,6 +337,7 @@ export default function EditorPage() {
           projectId={projectId}
           onSelectionChange={setSelectedText}
           onPolishRequest={handlePolishRequest}
+          insertTrigger={insertTrigger}
         />
 
         {/* Right Panel: AI Sidebar */}
@@ -351,6 +353,7 @@ export default function EditorPage() {
             onChapterRestore={handleChapterRestore}
             selectedText={selectedText}
             polishTrigger={polishTrigger}
+            onInsert={(text) => setInsertTrigger({ content: text, id: Date.now() })}
           />
         </div>
       </div>

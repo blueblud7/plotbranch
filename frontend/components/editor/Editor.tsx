@@ -38,13 +38,14 @@ interface EditorProps {
   projectId?: string;
   onSelectionChange?: (text: string) => void;
   onPolishRequest?: (text: string, action: string) => void;
+  insertTrigger?: { content: string; id: number } | null;
 }
 
 function calculateCharCount(content: string): number {
   return content.replace(/\s/g, '').length;
 }
 
-export default function Editor({ chapter, onSave, isLoading, projectId, onSelectionChange, onPolishRequest }: EditorProps) {
+export default function Editor({ chapter, onSave, isLoading, projectId, onSelectionChange, onPolishRequest, insertTrigger }: EditorProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [charCount, setCharCount] = useState(0);
@@ -204,6 +205,24 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
       setCardPos(pos);
     });
   }, [editor]);
+
+  // Insert text from writing assistant
+  const insertTriggerIdRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!insertTrigger || !editor) return;
+    if (insertTrigger.id === insertTriggerIdRef.current) return;
+    insertTriggerIdRef.current = insertTrigger.id;
+
+    // Convert plain text to TipTap paragraph nodes
+    const paragraphs = insertTrigger.content
+      .split('\n')
+      .filter((line) => line.trim())
+      .map((line) => `<p>${line.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`)
+      .join('');
+
+    editor.commands.focus('end');
+    editor.commands.insertContent('<p></p>' + paragraphs);
+  }, [insertTrigger, editor]);
 
   // Auto-save every 30 seconds
   useEffect(() => {

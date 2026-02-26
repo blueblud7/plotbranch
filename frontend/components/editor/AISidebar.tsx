@@ -11,6 +11,7 @@ import StyleProfilePanel from './StyleProfilePanel';
 import ReferenceAnalysisPanel from './ReferenceAnalysisPanel';
 import DiffModal, { extractPlainText } from './DiffModal';
 import StoryProgressionPanel from './StoryProgressionPanel';
+import WritingAssistantPanel from './WritingAssistantPanel';
 
 interface AICheck {
   id: string;
@@ -98,10 +99,11 @@ interface AISidebarProps {
   onChapterRestore?: () => void;
   selectedText?: string;
   polishTrigger?: { text: string; action: string; id: number } | null;
+  onInsert?: (text: string) => void;
 }
 
-export default function AISidebar({ projectId, chapterId, chapterContent = '', onChapterRestore, selectedText, polishTrigger }: AISidebarProps) {
-  const [activeTab, setActiveTab] = useState<'chat' | 'ai' | 'tools' | 'settings' | 'history' | 'progression'>('chat');
+export default function AISidebar({ projectId, chapterId, chapterContent = '', onChapterRestore, selectedText, polishTrigger, onInsert }: AISidebarProps) {
+  const [activeTab, setActiveTab] = useState<'write' | 'chat' | 'ai' | 'tools' | 'settings' | 'history' | 'progression'>('write');
   const [isChecking, setIsChecking] = useState(false);
   const [isDeepChecking, setIsDeepChecking] = useState(false);
   const [deepCheckResult, setDeepCheckResult] = useState<any>(null);
@@ -453,6 +455,9 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
     <div className="w-80 bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden">
       {/* Tabs */}
       <div className="flex border-b border-gray-200 dark:border-gray-700">
+        <button onClick={() => setActiveTab('write')} className={tabClass('write')}>
+          ✍ 쓰기
+        </button>
         <button onClick={() => setActiveTab('chat')} className={tabClass('chat')}>
           <MessageSquare size={12} className="inline mr-0.5" />
           채팅
@@ -478,7 +483,17 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto flex flex-col">
+        {/* ===== Write Tab ===== */}
+        {activeTab === 'write' && (
+          <WritingAssistantPanel
+            projectId={projectId}
+            chapterId={chapterId}
+            chapterContent={chapterContent}
+            onInsert={onInsert ?? (() => {})}
+          />
+        )}
+
         {/* ===== Chat Tab ===== */}
         {activeTab === 'chat' && (
           <AIChatPanel
