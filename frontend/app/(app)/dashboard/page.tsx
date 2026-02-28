@@ -36,6 +36,7 @@ const GENRE_COLORS: Record<string, string> = {
 export default function DashboardPage() {
   const router = useRouter();
   const { user, isAuthenticated, logout } = useAuthStore();
+  const [mounted, setMounted] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showWizard, setShowWizard] = useState(false);
@@ -44,13 +45,20 @@ export default function DashboardPage() {
   const [importProject, setImportProject] = useState<{ id: string; title: string } | null>(null);
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
     if (!isAuthenticated) {
       router.push('/login');
       return;
     }
     setIsDark(document.documentElement.classList.contains('dark'));
     loadProjects();
-  }, [isAuthenticated, router]);
+  }, [mounted, isAuthenticated, router]);
+
+  if (!mounted) return null;
 
   const toggleDark = () => {
     document.documentElement.classList.toggle('dark');

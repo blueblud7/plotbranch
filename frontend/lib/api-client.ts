@@ -4,7 +4,21 @@
 
 import axios, { AxiosInstance, InternalAxiosRequestConfig } from "axios";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// 접속한 호스트 기준으로 API URL 자동 결정
+// - localhost/127.0.0.1: 로컬 개발용
+// - 그 외(LAN IP 등): 같은 호스트의 8000 포트
+const getApiBaseUrl = (): string => {
+  if (typeof window === "undefined") {
+    return process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  }
+  const { hostname } = window.location;
+  if (hostname === "localhost" || hostname === "127.0.0.1") {
+    return "http://localhost:8000";
+  }
+  return `http://${hostname}:8000`;
+};
+
+const API_BASE_URL = getApiBaseUrl();
 
 // Create Axios instance
 const apiClient: AxiosInstance = axios.create({

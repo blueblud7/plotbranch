@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql://user:password@localhost:5432/plotbranch_dev"
 
     # API Keys
-    ANTHROPIC_API_KEY: str = ""
+    OPENAI_API_KEY: str = ""
     SUPABASE_URL: str = ""
     SUPABASE_KEY: str = ""
 
@@ -42,6 +42,12 @@ class Settings(BaseSettings):
         "http://127.0.0.1:3002",
         "http://127.0.0.1:3003",
         "http://127.0.0.1:3004",
+        # LAN access
+        "http://192.168.86.242:3000",
+        "http://192.168.86.242:3001",
+        "http://192.168.86.242:3002",
+        "http://192.168.86.242:3003",
+        "http://192.168.86.242:3004",
     ]
 
     # Rate Limiting
