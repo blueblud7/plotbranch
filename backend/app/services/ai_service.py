@@ -35,6 +35,7 @@ class AIService:
         chapter_content: str,
         message: str,
         action: Optional[str] = None,
+        temperature: Optional[float] = None,
     ) -> Generator[str, None, None]:
         if not settings.OPENAI_API_KEY:
             yield "data: API 키가 설정되지 않았습니다.\n\n"
@@ -79,7 +80,7 @@ class AIService:
                 if action in action_context:
                     user_message = f"[작업: {action_context[action]}]\n\n{message}"
 
-            stream = client.chat.completions.create(
+            create_kwargs: dict = dict(
                 model=MODEL,
                 max_tokens=2000,
                 messages=[
@@ -88,6 +89,9 @@ class AIService:
                 ],
                 stream=True,
             )
+            if temperature is not None:
+                create_kwargs["temperature"] = max(0.1, min(2.0, temperature))
+            stream = client.chat.completions.create(**create_kwargs)
             for chunk in stream:
                 text = chunk.choices[0].delta.content
                 if text:

@@ -14,6 +14,7 @@ import { charactersApi, worldRulesApi } from '@/lib/api-client';
 import { createMentionSuggestion } from './mentionSuggestion';
 import { EntityHighlightExtension, EntityItem, setEntityClickHandler } from './EntityHighlightExtension';
 import EntityDetailCard from './EntityDetailCard';
+import FocusTimerWidget from './FocusTimerWidget';
 import './editor.css';
 
 interface Chapter {
@@ -39,13 +40,14 @@ interface EditorProps {
   onSelectionChange?: (text: string) => void;
   onPolishRequest?: (text: string, action: string) => void;
   insertTrigger?: { content: string; id: number } | null;
+  onCharCountChange?: (count: number) => void;
 }
 
-function calculateCharCount(content: string): number {
-  return content.replace(/\s/g, '').length;
+function getCharCount(text: string, mode: 'with_spaces' | 'without_spaces'): number {
+  return mode === 'without_spaces' ? text.replace(/\s/g, '').length : text.length;
 }
 
-export default function Editor({ chapter, onSave, isLoading, projectId, onSelectionChange, onPolishRequest, insertTrigger }: EditorProps) {
+export default function Editor({ chapter, onSave, isLoading, projectId, onSelectionChange, onPolishRequest, insertTrigger, onCharCountChange }: EditorProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [charCount, setCharCount] = useState(0);
@@ -57,7 +59,7 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
   const charactersRef = useRef<MentionCharacter[]>([]);
   const worldRulesRef = useRef<any[]>([]);
   const refreshEntityListRef = useRef<() => void>(() => {});
-  const { charGoal, focusMode, fontFamily } = useEditorStore();
+  const { charGoal, focusMode, fontFamily, typewriterMode, showFocusTimer, charCountMode, toggleFocusTimer } = useEditorStore();
 
   // Load characters for mention
   useEffect(() => {
@@ -108,9 +110,12 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
     onUpdate: ({ editor }) => {
       if (editor.isEmpty) {
         setCharCount(0);
+        onCharCountChange?.(0);
       } else {
         const text = editor.getText();
-        setCharCount(calculateCharCount(text));
+        const count = getCharCount(text, charCountMode);
+        setCharCount(count);
+        onCharCountChange?.(count);
       }
     },
     onFocus: () => {
@@ -118,6 +123,20 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
     },
     onSelectionUpdate: ({ editor }) => {
       const { from, to } = editor.state.selection;
+
+      // Typewriter mode: keep cursor line vertically centered
+      if (typewriterMode) {
+        try {
+          const coords = editor.view.coordsAtPos(from);
+          const container = editorContainerRef.current;
+          if (container) {
+            const rect = container.getBoundingClientRect();
+            const targetTop = container.scrollTop + (coords.top - rect.top) - rect.height / 2;
+            container.scrollTo({ top: targetTop, behavior: 'smooth' });
+          }
+        } catch { /* ignore */ }
+      }
+
       if (from === to) {
         setSelectedText('');
         setToolbarPos(null);
@@ -130,7 +149,6 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
       if (onSelectionChange) onSelectionChange(text);
 
       if (text.length > 0) {
-        // Get cursor position for toolbar
         try {
           const coords = editor.view.coordsAtPos(from);
           const container = editorContainerRef.current;
@@ -213,7 +231,6 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
     if (insertTrigger.id === insertTriggerIdRef.current) return;
     insertTriggerIdRef.current = insertTrigger.id;
 
-    // Convert plain text to TipTap paragraph nodes
     const paragraphs = insertTrigger.content
       .split('\n')
       .filter((line) => line.trim())
@@ -239,7 +256,7 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
       } finally {
         setIsSaving(false);
       }
-    }, 30000); // 30 seconds
+    }, 30000);
 
     return () => clearInterval(timer);
   }, [editor, chapter, isSaving, onSave]);
@@ -250,8 +267,18 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
 
     const content = chapter.content_json || { type: 'doc', content: [] };
     editor.commands.setContent(content);
-    setCharCount(calculateCharCount(editor.getText()));
+    const text = editor.getText();
+    setCharCount(getCharCount(text, charCountMode));
   }, [chapter, editor]);
+
+  // Recalculate char count when display mode changes
+  useEffect(() => {
+    if (!editor) return;
+    const text = editor.getText();
+    const count = getCharCount(text, charCountMode);
+    setCharCount(count);
+    onCharCountChange?.(count);
+  }, [charCountMode]);
 
   const handleSave = useCallback(async () => {
     if (!editor || !chapter) return;
@@ -297,20 +324,38 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
   }
 
   const fontClass = fontFamily === 'serif' ? 'font-serif' : 'font-sans';
+  const modeLabel = charCountMode === 'without_spaces' ? '공백제외' : '공백포함';
 
   return (
-    <div className={`flex-1 flex flex-col bg-white dark:bg-gray-900 ${fontClass}`}>
+    <div className={`flex-1 flex flex-col bg-white dark:bg-gray-900 ${fontClass} relative`}>
       {/* Toolbar */}
       <EditorToolbar editor={editor} onSave={handleSave} isSaving={isSaving} />
 
       {/* Scene Metadata Bar */}
       <SceneMetaBar chapterId={chapter.id} initialMeta={chapter.scene_meta} />
 
+      {/* Typewriter mode indicator */}
+      {typewriterMode && (
+        <div className="absolute top-12 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
+          <div className="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 text-[10px] rounded-full">
+            타이프라이터 모드
+          </div>
+        </div>
+      )}
+
       {/* Editor Content */}
       <div
         ref={editorContainerRef}
-        className={`flex-1 overflow-y-auto relative ${focusMode ? 'max-w-2xl mx-auto w-full px-8 py-12' : ''}`}
+        className={`flex-1 overflow-y-auto relative ${focusMode ? 'max-w-2xl mx-auto w-full px-8 py-12' : ''} ${typewriterMode ? 'scroll-smooth' : ''}`}
       >
+        {/* Typewriter center line indicator */}
+        {typewriterMode && (
+          <div
+            className="absolute left-0 right-0 pointer-events-none border-t border-blue-200 dark:border-blue-900/60 opacity-40"
+            style={{ top: '50%' }}
+          />
+        )}
+
         {/* Floating selection toolbar */}
         {toolbarPos && selectedText.length > 0 && (
           <div
@@ -320,21 +365,18 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
             <button
               onMouseDown={(e) => { e.preventDefault(); handlePolishAction('polish'); }}
               className="text-xs text-white hover:text-blue-300 px-2 py-1 rounded transition whitespace-nowrap"
-              title="선택 텍스트 다듬기"
             >
               ✨ 다듬기
             </button>
             <button
               onMouseDown={(e) => { e.preventDefault(); handlePolishAction('expand'); }}
               className="text-xs text-white hover:text-green-300 px-2 py-1 rounded transition whitespace-nowrap"
-              title="선택 텍스트 확장"
             >
               ↕ 확장
             </button>
             <button
               onMouseDown={(e) => { e.preventDefault(); handlePolishAction('shorten'); }}
               className="text-xs text-white hover:text-yellow-300 px-2 py-1 rounded transition whitespace-nowrap"
-              title="선택 텍스트 요약"
             >
               ≡ 요약
             </button>
@@ -352,10 +394,22 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
         />
       )}
 
+      {/* Focus Timer Widget */}
+      {showFocusTimer && (
+        <FocusTimerWidget onClose={toggleFocusTimer} />
+      )}
+
       {/* Status Bar */}
       <div className="border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-6 py-3 flex justify-between items-center text-sm text-gray-600 dark:text-gray-400">
-        <div className="flex gap-6">
-          <span>{charCount.toLocaleString()}자 / {charGoal.toLocaleString()}자 (목표)</span>
+        <div className="flex gap-4 items-center">
+          <button
+            onClick={() => useEditorStore.getState().setCharCountMode(charCountMode === 'without_spaces' ? 'with_spaces' : 'without_spaces')}
+            className="tabular-nums hover:text-blue-600 dark:hover:text-blue-400 transition text-left"
+            title={`클릭하여 ${charCountMode === 'without_spaces' ? '공백 포함' : '공백 제외'} 전환`}
+          >
+            {charCount.toLocaleString()}자 / {charGoal.toLocaleString()}자{' '}
+            <span className="text-xs text-gray-400 dark:text-gray-500">({modeLabel})</span>
+          </button>
           <span className="text-xs">
             진행률: {Math.min(Math.round((charCount / charGoal) * 100), 100)}%
           </span>

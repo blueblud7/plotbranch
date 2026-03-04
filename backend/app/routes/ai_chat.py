@@ -27,6 +27,7 @@ class ChatRequest(BaseModel):
     chapter_content: Optional[str] = None
     message: str
     action: Optional[str] = None  # "continue", "style_feedback", "dialogue", "scene_description", "polish", "expand", "shorten"
+    temperature: Optional[float] = None  # 0.3–1.5, mapped from creativity slider (1–5)
 
 
 class GeneratePlotRequest(BaseModel):
@@ -82,6 +83,7 @@ async def ai_chat_stream(
             chapter_content=request.chapter_content or "",
             message=request.message,
             action=request.action,
+            temperature=request.temperature,
         )
 
         return StreamingResponse(

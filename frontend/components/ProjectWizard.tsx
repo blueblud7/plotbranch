@@ -5,8 +5,8 @@ import {
   ChevronRight, ChevronLeft, X, Sparkles, Check,
   BookOpen, FileText, User, Globe, Palette, Loader2,
 } from 'lucide-react';
-import { projectsApi, branchesApi, charactersApi, worldRulesApi } from '@/lib/api-client';
 import { toast } from 'sonner';
+import { createProjectFromWizardData } from '@/lib/projectCreation';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -290,53 +290,21 @@ JSON 형식으로만 반환 (다른 텍스트 없이):
     if (!data.title.trim()) { toast.error('프로젝트 제목을 입력해주세요'); setStep(1); return; }
     setIsCreating(true);
     try {
-      const projRes = await projectsApi.createProject({
+      const projectId = await createProjectFromWizardData({
         title: data.title,
-        description: data.synopsis || undefined,
         genre: data.genre || undefined,
+        synopsis: data.synopsis || undefined,
+        heroName: data.heroName || undefined,
+        heroRole: data.heroRole || undefined,
+        heroTraits: data.heroTraits.length ? data.heroTraits : undefined,
+        heroDesc: data.heroDesc || undefined,
+        worldSetting: data.worldSetting || undefined,
+        worldRules: data.worldRules || undefined,
+        pov: data.pov || undefined,
+        tone: data.tone || undefined,
+        styleNote: data.styleNote || undefined,
       });
-      const projectId: string = projRes.data.id;
-
-      await branchesApi.createBranch({ project_id: projectId, name: '메인', is_main: true });
-
-      if (data.heroName.trim()) {
-        await charactersApi.createCharacter({
-          project_id: projectId,
-          name: data.heroName,
-          profile_json: {
-            role: data.heroRole || '주인공',
-            personality: { traits: data.heroTraits },
-            notes: data.heroDesc || undefined,
-          },
-        });
-      }
-
-      if (data.worldSetting.trim()) {
-        await worldRulesApi.createWorldRule({
-          project_id: projectId, category: 'geography',
-          title: '배경 설정', rule_text: data.worldSetting,
-        });
-      }
-      if (data.worldRules.trim()) {
-        await worldRulesApi.createWorldRule({
-          project_id: projectId, category: 'general',
-          title: '핵심 세계관 규칙', rule_text: data.worldRules,
-        });
-      }
-
-      if (data.pov || data.tone || data.styleNote) {
-        await worldRulesApi.createWorldRule({
-          project_id: projectId,
-          category: '_ai_style',
-          title: 'AI 문체 프로필',
-          rule_text: JSON.stringify({
-            pov: data.pov, tone: data.tone, sentence_style: '중문 위주',
-            summary: [data.pov, data.tone, data.styleNote].filter(Boolean).join(', '),
-          }),
-        });
-      }
-
-      toast.success('프로젝트가 생성되었습니다! 🎉');
+      toast.success('프로젝트가 생성되었습니다!');
       onComplete(projectId);
     } catch (err: any) {
       toast.error(err.response?.data?.detail || '프로젝트 생성 실패');

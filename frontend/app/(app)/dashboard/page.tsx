@@ -8,8 +8,11 @@ import { toast } from 'sonner';
 import Link from 'next/link';
 import { Plus, BookOpen, Moon, Sun, LogOut, Library, FileJson } from 'lucide-react';
 import ProjectWizard from '@/components/ProjectWizard';
+import EasyProjectCreator from '@/components/EasyProjectCreator';
+import ModeSelector from '@/components/ModeSelector';
 import DashboardReferenceModal from '@/components/DashboardReferenceModal';
 import SettingsImportModal from '@/components/SettingsImportModal';
+import { useEditorStore } from '@/lib/store/editorStore';
 
 interface Project {
   id: string;
@@ -40,6 +43,8 @@ export default function DashboardPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showWizard, setShowWizard] = useState(false);
+  const [showEasyCreator, setShowEasyCreator] = useState(false);
+  const { mode } = useEditorStore();
   const [isDark, setIsDark] = useState(false);
   const [refProject, setRefProject] = useState<{ id: string; title: string } | null>(null);
   const [importProject, setImportProject] = useState<{ id: string; title: string } | null>(null);
@@ -76,8 +81,17 @@ export default function DashboardPage() {
     }
   };
 
+  const handleNewProject = () => {
+    if (mode === 'easy') {
+      setShowEasyCreator(true);
+    } else {
+      setShowWizard(true);
+    }
+  };
+
   const handleWizardComplete = (projectId: string) => {
     setShowWizard(false);
+    setShowEasyCreator(false);
     router.push(`/editor/${projectId}`);
   };
 
@@ -117,6 +131,9 @@ export default function DashboardPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        {/* Mode selector */}
+        <ModeSelector />
+
         {/* Top bar */}
         <div className="flex items-center justify-between mb-8">
           <div>
@@ -124,7 +141,7 @@ export default function DashboardPage() {
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{projects.length}개의 프로젝트</p>
           </div>
           <button
-            onClick={() => setShowWizard(true)}
+            onClick={handleNewProject}
             className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow transition"
           >
             <Plus size={16} /> 새 프로젝트
@@ -148,7 +165,7 @@ export default function DashboardPage() {
               마법사가 장르·캐릭터·세계관·스타일까지<br />단계별로 안내해 드립니다.
             </p>
             <button
-              onClick={() => setShowWizard(true)}
+              onClick={handleNewProject}
               className="flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition"
             >
               <Plus size={16} /> 새 프로젝트 만들기
@@ -158,7 +175,7 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {/* New project card */}
             <button
-              onClick={() => setShowWizard(true)}
+              onClick={handleNewProject}
               className="border-2 border-dashed border-gray-300 dark:border-gray-700 hover:border-blue-400 dark:hover:border-blue-500 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 text-gray-400 dark:text-gray-500 hover:text-blue-500 transition group min-h-[180px]"
             >
               <div className="w-12 h-12 rounded-full border-2 border-current flex items-center justify-center group-hover:bg-blue-50 dark:group-hover:bg-blue-900/20 transition">
@@ -218,11 +235,19 @@ export default function DashboardPage() {
         )}
       </main>
 
-      {/* Wizard Modal */}
+      {/* Wizard Modal (Expert) */}
       {showWizard && (
         <ProjectWizard
           onComplete={handleWizardComplete}
           onCancel={() => setShowWizard(false)}
+        />
+      )}
+
+      {/* Easy Creator Modal */}
+      {showEasyCreator && (
+        <EasyProjectCreator
+          onComplete={handleWizardComplete}
+          onCancel={() => setShowEasyCreator(false)}
         />
       )}
 

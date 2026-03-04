@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { projectsApi, chaptersApi, branchesApi } from '@/lib/api-client';
 import { useAuthStore } from '@/lib/store/authStore';
@@ -9,6 +9,12 @@ import Editor from '@/components/editor/Editor';
 import BranchPanel from '@/components/editor/BranchPanel';
 import AISidebar from '@/components/editor/AISidebar';
 import SearchModal from '@/components/editor/SearchModal';
+import EasyModeHeader from '@/components/editor/EasyModeHeader';
+import EasyModeFloatingBar from '@/components/editor/EasyModeFloatingBar';
+import EasyModeSuggestion from '@/components/editor/EasyModeSuggestion';
+import EasyModeOnboarding from '@/components/editor/EasyModeOnboarding';
+import WebNovelPreviewModal from '@/components/editor/WebNovelPreviewModal';
+import SplitViewPanel from '@/components/editor/SplitViewPanel';
 import { toast } from 'sonner';
 import {
   PanelLeftClose,
@@ -21,6 +27,10 @@ import {
   Sun,
   Type,
   Search,
+  Smartphone,
+  AlignCenter,
+  Timer,
+  Columns,
 } from 'lucide-react';
 
 interface Project {
@@ -57,12 +67,20 @@ export default function EditorPage() {
     focusMode,
     darkMode,
     fontFamily,
+    charGoal,
+    mode,
+    typewriterMode,
+    showFocusTimer,
+    splitView,
     toggleLeftPanel,
     toggleRightPanel,
     toggleFocusMode,
     setFocusMode,
     toggleDarkMode,
     setFontFamily,
+    toggleTypewriterMode,
+    toggleFocusTimer,
+    toggleSplitView,
   } = useEditorStore();
   const [mounted, setMounted] = useState(false);
 
@@ -77,6 +95,10 @@ export default function EditorPage() {
   const [polishTrigger, setPolishTrigger] = useState<{ text: string; action: string; id: number } | null>(null);
   const [insertTrigger, setInsertTrigger] = useState<{ content: string; id: number } | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [easyCharCount, setEasyCharCount] = useState(0);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+
+  const isEasy = mode === 'easy';
 
   // Hydration fix: Only render after mounting
   useEffect(() => {
@@ -103,8 +125,8 @@ export default function EditorPage() {
         setIsSearchOpen(true);
         return;
       }
-      // Ctrl+Shift+F: Toggle focus mode
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'F') {
+      // Ctrl+Shift+F: Toggle focus mode (expert only)
+      if (!isEasy && (e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'F') {
         e.preventDefault();
         toggleFocusMode();
       }
@@ -116,23 +138,28 @@ export default function EditorPage() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [focusMode, toggleFocusMode, setFocusMode]);
+  }, [focusMode, toggleFocusMode, setFocusMode, isEasy]);
 
   const loadProject = async () => {
     try {
       const projectResponse = await projectsApi.getProject(projectId);
       setProject(projectResponse.data);
 
-      // Load branches for this project
       const branchesResponse = await branchesApi.listProjectBranches(projectId);
       setBranches(branchesResponse.data);
 
-      // Load chapters from first branch if exists
       if (branchesResponse.data.length > 0) {
         const firstBranch = branchesResponse.data[0];
         setCurrentBranch(firstBranch);
         const chaptersResponse = await chaptersApi.listBranchChapters(firstBranch.id);
         setChapters(chaptersResponse.data);
+
+        // Easy mode: auto-select first chapter
+        if (chaptersResponse.data.length > 0) {
+          const firstChapter = chaptersResponse.data[0];
+          const chapterDetail = await chaptersApi.getChapter(firstChapter.id);
+          setCurrentChapter(chapterDetail.data);
+        }
       }
     } catch (error) {
       console.error('Error loading project:', error);
@@ -160,7 +187,7 @@ export default function EditorPage() {
       } else {
         setCurrentChapter(null);
       }
-    } catch (error) {
+    } catch {
       toast.error('챕터를 불러올 수 없습니다');
     }
   };
@@ -169,7 +196,7 @@ export default function EditorPage() {
     try {
       const response = await chaptersApi.getChapter(chapterId);
       setCurrentChapter(response.data);
-    } catch (error) {
+    } catch {
       toast.error('챕터를 불러올 수 없습니다');
     }
   };
@@ -183,7 +210,7 @@ export default function EditorPage() {
       });
       setCurrentChapter((prev) => (prev ? { ...prev, content_json: content } : null));
       toast.success('저장되었습니다');
-    } catch (error) {
+    } catch {
       toast.error('저장 실패');
     }
   };
@@ -195,13 +222,12 @@ export default function EditorPage() {
       const response = await chaptersApi.getChapter(currentChapter.id);
       setCurrentChapter(response.data);
       toast.success('스냅샷이 복원되었습니다');
-    } catch (error) {
+    } catch {
       toast.error('챕터 데이터 갱신 실패');
     }
   };
 
   const handleSearchSelectChapter = async (chapterId: string, branchId: string) => {
-    // Switch to the correct branch if needed
     if (!currentBranch || currentBranch.id !== branchId) {
       await handleSelectBranch(branchId);
     }
@@ -209,19 +235,49 @@ export default function EditorPage() {
   };
 
   const handleSearchSelectSettings = () => {
-    // Ensure right panel (AI sidebar / settings) is open
     if (!rightPanelOpen) {
       toggleRightPanel();
     }
   };
 
   const handlePolishRequest = (text: string, action: string) => {
-    // Open right panel if closed
     if (!rightPanelOpen) {
       toggleRightPanel();
     }
     setPolishTrigger({ text, action, id: Date.now() });
   };
+
+  const handleInsertFromEasy = useCallback((text: string) => {
+    setInsertTrigger({ content: text, id: Date.now() });
+  }, []);
+
+  // Easy mode: create next chapter
+  const handleCreateNextChapter = async () => {
+    if (!currentBranch) return;
+    const nextNum = chapters.length + 1;
+    try {
+      const res = await chaptersApi.createChapter({
+        branch_id: currentBranch.id,
+        title: `${nextNum}화`,
+      });
+      const newChapter = res.data;
+      // Refresh chapters list
+      const chaptersRes = await chaptersApi.listBranchChapters(currentBranch.id);
+      setChapters(chaptersRes.data);
+      // Select the new chapter
+      const detail = await chaptersApi.getChapter(newChapter.id);
+      setCurrentChapter(detail.data);
+      toast.success(`${nextNum}화가 생성되었습니다`);
+    } catch {
+      toast.error('챕터 생성 실패');
+    }
+  };
+
+  // Easy mode: handle suggestion action — currently a no-op placeholder
+  // (suggestions point users toward the floating bar actions)
+  const handleSuggestionAction = useCallback((_message: string, _action?: string) => {
+    // placeholder: suggestions guide the user, floating bar handles execution
+  }, []);
 
   const getChapterPlainText = (contentJson: Record<string, any>): string => {
     if (!contentJson || !contentJson.content) return '';
@@ -248,6 +304,81 @@ export default function EditorPage() {
     return <div className="flex items-center justify-center min-h-screen dark:bg-gray-900 dark:text-gray-100">로딩 중...</div>;
   }
 
+  const chapterPlainText = currentChapter ? getChapterPlainText(currentChapter.content_json) : '';
+  const isChapterEmpty = !chapterPlainText.trim();
+
+  // ── Easy Mode Layout ──────────────────────────────────────────────────────
+  if (isEasy) {
+    return (
+      <div className="h-screen flex flex-col bg-gray-50 dark:bg-gray-950">
+        {/* Simple header */}
+        <EasyModeHeader
+          projectTitle={project?.title || ''}
+          chapters={chapters.map((c) => ({ id: c.id, title: c.title }))}
+          currentChapterId={currentChapter?.id}
+          onSelectChapter={handleSelectChapter}
+          onCreateNextChapter={handleCreateNextChapter}
+          onPreview={() => setIsPreviewOpen(true)}
+        />
+
+        {/* Editor (full width) */}
+        <div className="flex-1 flex flex-col overflow-hidden relative">
+          <Editor
+            chapter={currentChapter}
+            onSave={handleSaveChapter}
+            isLoading={isLoading}
+            projectId={projectId}
+            onSelectionChange={setSelectedText}
+            onPolishRequest={handlePolishRequest}
+            insertTrigger={insertTrigger}
+            onCharCountChange={setEasyCharCount}
+          />
+
+          {/* Smart suggestion */}
+          <EasyModeSuggestion
+            charCount={easyCharCount}
+            charGoal={charGoal}
+            isChapterEmpty={isChapterEmpty}
+            onAction={handleSuggestionAction}
+          />
+        </div>
+
+        {/* Floating action bar */}
+        <EasyModeFloatingBar
+          projectId={projectId}
+          chapterId={currentChapter?.id}
+          chapterContent={chapterPlainText}
+          charCount={easyCharCount}
+          charGoal={charGoal}
+          onInsert={handleInsertFromEasy}
+          onNextChapter={handleCreateNextChapter}
+        />
+
+        {/* Onboarding overlay */}
+        <EasyModeOnboarding />
+
+        {/* Search Modal */}
+        <SearchModal
+          isOpen={isSearchOpen}
+          onClose={() => setIsSearchOpen(false)}
+          projectId={projectId}
+          onSelectChapter={handleSearchSelectChapter}
+          onSelectCharacter={handleSearchSelectSettings}
+          onSelectWorldRule={handleSearchSelectSettings}
+        />
+
+        {/* Preview Modal */}
+        <WebNovelPreviewModal
+          isOpen={isPreviewOpen}
+          onClose={() => setIsPreviewOpen(false)}
+          chapterTitle={currentChapter?.title || ''}
+          contentJson={currentChapter?.content_json ?? null}
+        />
+      </div>
+    );
+  }
+
+  // ── Expert Mode Layout (existing) ─────────────────────────────────────────
   const headerBtnClass =
     'p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition';
 
@@ -277,6 +408,38 @@ export default function EditorPage() {
             title="검색 (Cmd+K)"
           >
             <Search size={18} />
+          </button>
+
+          <button
+            onClick={() => setIsPreviewOpen(true)}
+            className={headerBtnClass}
+            title="플랫폼 미리보기"
+          >
+            <Smartphone size={18} />
+          </button>
+
+          <button
+            onClick={toggleSplitView}
+            className={`${headerBtnClass} ${splitView ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400' : ''}`}
+            title="분할 뷰 (인물/세계관 참조)"
+          >
+            <Columns size={18} />
+          </button>
+
+          <button
+            onClick={toggleTypewriterMode}
+            className={`${headerBtnClass} ${typewriterMode ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400' : ''}`}
+            title="타이프라이터 모드"
+          >
+            <AlignCenter size={18} />
+          </button>
+
+          <button
+            onClick={toggleFocusTimer}
+            className={`${headerBtnClass} ${showFocusTimer ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-600 dark:text-orange-400' : ''}`}
+            title="집중 타이머"
+          >
+            <Timer size={18} />
           </button>
 
           <button
@@ -329,6 +492,11 @@ export default function EditorPage() {
           />
         </div>
 
+        {/* Split View Reference Panel */}
+        {splitView && !focusMode && (
+          <SplitViewPanel projectId={projectId} />
+        )}
+
         {/* Center: Editor */}
         <Editor
           chapter={currentChapter}
@@ -349,7 +517,7 @@ export default function EditorPage() {
           <AISidebar
             projectId={projectId}
             chapterId={currentChapter?.id}
-            chapterContent={currentChapter ? getChapterPlainText(currentChapter.content_json) : ''}
+            chapterContent={chapterPlainText}
             onChapterRestore={handleChapterRestore}
             selectedText={selectedText}
             polishTrigger={polishTrigger}
@@ -366,6 +534,14 @@ export default function EditorPage() {
         onSelectChapter={handleSearchSelectChapter}
         onSelectCharacter={handleSearchSelectSettings}
         onSelectWorldRule={handleSearchSelectSettings}
+      />
+
+      {/* Preview Modal */}
+      <WebNovelPreviewModal
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        chapterTitle={currentChapter?.title || ''}
+        contentJson={currentChapter?.content_json ?? null}
       />
     </div>
   );

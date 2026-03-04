@@ -27,6 +27,15 @@ interface EditorState {
   fontFamily: 'sans' | 'serif';
   charGoal: number;
   graphOptions: GraphOptions;
+  mode: 'easy' | 'expert';
+  // New features
+  typewriterMode: boolean;
+  showFocusTimer: boolean;
+  charCountMode: 'with_spaces' | 'without_spaces';
+  aiCreativity: number; // 1–5
+  splitView: boolean;
+  splitViewTab: 'characters' | 'worldrules';
+  // Actions
   toggleLeftPanel: () => void;
   toggleRightPanel: () => void;
   toggleFocusMode: () => void;
@@ -35,6 +44,13 @@ interface EditorState {
   setFontFamily: (font: 'sans' | 'serif') => void;
   setCharGoal: (goal: number) => void;
   setGraphOptions: (options: GraphOptions) => void;
+  setMode: (mode: 'easy' | 'expert') => void;
+  toggleTypewriterMode: () => void;
+  toggleFocusTimer: () => void;
+  setCharCountMode: (mode: 'with_spaces' | 'without_spaces') => void;
+  setAiCreativity: (level: number) => void;
+  toggleSplitView: () => void;
+  setSplitViewTab: (tab: 'characters' | 'worldrules') => void;
 }
 
 export const useEditorStore = create<EditorState>()(
@@ -47,6 +63,13 @@ export const useEditorStore = create<EditorState>()(
       fontFamily: 'sans',
       charGoal: 5000,
       graphOptions: DEFAULT_GRAPH_OPTIONS,
+      mode: 'easy',
+      typewriterMode: false,
+      showFocusTimer: false,
+      charCountMode: 'without_spaces',
+      aiCreativity: 3,
+      splitView: false,
+      splitViewTab: 'characters',
       toggleLeftPanel: () => set((s) => ({ leftPanelOpen: !s.leftPanelOpen })),
       toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
       toggleFocusMode: () => set((s) => ({ focusMode: !s.focusMode })),
@@ -55,6 +78,13 @@ export const useEditorStore = create<EditorState>()(
       setFontFamily: (font) => set({ fontFamily: font }),
       setCharGoal: (goal) => set({ charGoal: goal }),
       setGraphOptions: (options) => set({ graphOptions: options }),
+      setMode: (mode) => set({ mode }),
+      toggleTypewriterMode: () => set((s) => ({ typewriterMode: !s.typewriterMode })),
+      toggleFocusTimer: () => set((s) => ({ showFocusTimer: !s.showFocusTimer })),
+      setCharCountMode: (mode) => set({ charCountMode: mode }),
+      setAiCreativity: (level) => set({ aiCreativity: level }),
+      toggleSplitView: () => set((s) => ({ splitView: !s.splitView })),
+      setSplitViewTab: (tab) => set({ splitViewTab: tab }),
     }),
     {
       name: 'plotbranch-editor',

@@ -100,7 +100,7 @@ export const EntityHighlightExtension = Extension.create({
         key: entityHighlightKey,
 
         state: {
-          init(_, { doc }) {
+          init() {
             return DecorationSet.empty;
           },
           apply(tr, oldSet) {
@@ -122,7 +122,7 @@ export const EntityHighlightExtension = Extension.create({
             return this.getState(state);
           },
 
-          handleClick(view, _pos, event) {
+          handleClick(_view, _pos, event) {
             const target = event.target as HTMLElement;
             const highlight = target.closest('.entity-highlight') as HTMLElement | null;
             if (!highlight) return false;
