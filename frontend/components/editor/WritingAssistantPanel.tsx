@@ -29,16 +29,19 @@ const QUICK_ACTIONS = [
   {
     id: 'tension', emoji: '⚡', label: '갈등 고조',
     message: '현재 장면의 긴장감과 갈등을 고조시키는 내용을 이어써줘. 캐릭터의 충돌이나 위기감을 높여줘.',
+    action: 'tension',
     color: 'bg-orange-50 dark:bg-orange-900/20 hover:bg-orange-100 dark:hover:bg-orange-900/40 text-orange-700 dark:text-orange-300',
   },
   {
     id: 'transition', emoji: '🔄', label: '장면 전환',
     message: '현재 장면을 마무리하고 다음 장면으로 자연스럽게 전환하는 내용을 써줘.',
+    action: 'transition',
     color: 'bg-purple-50 dark:bg-purple-900/20 hover:bg-purple-100 dark:hover:bg-purple-900/40 text-purple-700 dark:text-purple-300',
   },
   {
     id: 'inner', emoji: '💭', label: '내면 독백',
     message: '주인공의 내면 심리와 감정, 생각을 깊이 있게 묘사해줘.',
+    action: 'inner_monologue',
     color: 'bg-pink-50 dark:bg-pink-900/20 hover:bg-pink-100 dark:hover:bg-pink-900/40 text-pink-700 dark:text-pink-300',
   },
 ];
@@ -49,13 +52,14 @@ const MOODS = ['긴장', '감동', '액션', '일상', '갈등', '로맨스', '�
 
 async function streamContent(
   {
-    projectId, chapterId, chapterContent, message, action,
+    projectId, chapterId, chapterContent, message, action, length,
   }: {
     projectId: string;
     chapterId?: string;
     chapterContent?: string;
     message: string;
     action?: string;
+    length?: string;
   },
   onChunk: (text: string) => void,
 ): Promise<string> {
@@ -72,6 +76,7 @@ async function streamContent(
       chapter_content: chapterContent || '',
       message,
       action,
+      length,
     }),
   });
 
@@ -119,6 +124,7 @@ export default function WritingAssistantPanel({
   const [preview, setPreview] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [lastAction, setLastAction] = useState<typeof QUICK_ACTIONS[0] | null>(null);
+  const [continueLength, setContinueLength] = useState<'short' | 'medium' | 'long'>('medium');
 
   // Scene builder state
   const [sceneSummary, setSceneSummary] = useState('');
@@ -136,7 +142,10 @@ export default function WritingAssistantPanel({
     setIsStreaming(true);
     try {
       await streamContent(
-        { projectId, chapterId, chapterContent, message: act.message, action: act.action },
+        {
+          projectId, chapterId, chapterContent, message: act.message, action: act.action,
+          length: act.id === 'continue' ? continueLength : undefined,
+        },
         (text) => setPreview(text),
       );
     } catch {
@@ -213,9 +222,37 @@ ${povLine}
               버튼 하나로 다음 내용을 생성하고 챕터에 삽입합니다.
             </p>
 
-            {/* Action grid */}
+            {/* 이어쓰기 + 분량 선택 */}
+            <div className="rounded-xl border border-blue-200 dark:border-blue-800 overflow-hidden">
+              <button
+                onClick={() => runQuickAction(QUICK_ACTIONS[0])}
+                disabled={isStreaming}
+                className={`w-full flex items-center gap-2 px-3 py-2.5 text-left transition disabled:opacity-40 disabled:cursor-not-allowed ${QUICK_ACTIONS[0].color}`}
+              >
+                <span className="text-base leading-none">{QUICK_ACTIONS[0].emoji}</span>
+                <span className="text-xs font-semibold">{QUICK_ACTIONS[0].label}</span>
+              </button>
+              <div className="flex items-center gap-1.5 px-2 py-1.5 bg-white dark:bg-gray-900 border-t border-blue-100 dark:border-blue-900">
+                <span className="text-xs text-gray-400 dark:text-gray-500 shrink-0">분량</span>
+                {(['short', 'medium', 'long'] as const).map((l) => (
+                  <button
+                    key={l}
+                    onClick={() => setContinueLength(l)}
+                    className={`flex-1 py-0.5 text-xs rounded border transition ${
+                      continueLength === l
+                        ? 'bg-blue-600 border-blue-600 text-white font-semibold'
+                        : 'border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-blue-400'
+                    }`}
+                  >
+                    {l === 'short' ? '짧게' : l === 'medium' ? '보통' : '길게'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Action grid (나머지 액션) */}
             <div className="grid grid-cols-2 gap-2">
-              {QUICK_ACTIONS.map((act) => (
+              {QUICK_ACTIONS.slice(1).map((act) => (
                 <button
                   key={act.id}
                   onClick={() => runQuickAction(act)}

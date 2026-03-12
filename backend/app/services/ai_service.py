@@ -36,6 +36,7 @@ class AIService:
         message: str,
         action: Optional[str] = None,
         temperature: Optional[float] = None,
+        length: Optional[str] = None,
     ) -> Generator[str, None, None]:
         if not settings.OPENAI_API_KEY:
             yield "data: API 키가 설정되지 않았습니다.\n\n"
@@ -66,13 +67,43 @@ class AIService:
                 chapter_content=chapter_content,
             )
 
+            # Length settings for "continue" action
+            length_config = {
+                "short":  {"tokens": 400,  "guide": "1~2 문단(200자 내외) 분량으로 간결하게"},
+                "medium": {"tokens": 800,  "guide": "3~4 문단(500자 내외) 분량으로"},
+                "long":   {"tokens": 1500, "guide": "6~8 문단(1000자 이상) 분량으로 풍부하게"},
+            }
+            # Action-specific token limits (when not "continue")
+            action_token_defaults = {
+                "dialogue":        1000,
+                "scene_description": 800,
+                "tension":          900,
+                "transition":       600,
+                "inner_monologue":  700,
+                "polish":           600,
+                "expand":          1500,
+                "shorten":          400,
+                "style_feedback":   800,
+            }
+
+            if action == "continue":
+                cfg = length_config.get(length or "medium")
+                max_tokens = cfg["tokens"]
+                length_guide = cfg["guide"]
+            else:
+                max_tokens = action_token_defaults.get(action, 800)
+                length_guide = ""
+
             user_message = message
             if action:
                 action_context = {
-                    "continue": "현재 글에 이어서 자연스럽게 다음 내용을 작성해주세요. 기존 문체와 분위기를 유지하세요.",
+                    "continue": f"현재 글에 이어서 자연스럽게 다음 내용을 {length_guide} 작성해주세요. 기존 문체와 분위기를 유지하세요.",
                     "style_feedback": "현재 글의 문체를 분석하고, 강점과 개선할 점을 구체적으로 알려주세요.",
-                    "dialogue": "현재 챕터의 대화 부분을 분석하고, 더 자연스럽고 캐릭터에 맞는 대화를 제안해주세요.",
-                    "scene_description": "현재 장면의 배경, 분위기, 감각적 묘사를 더 풍부하게 만들어주세요.",
+                    "dialogue": "현재 상황에서 자연스러운 캐릭터 대화 장면을 작성해주세요. 각 캐릭터의 말투와 성격을 반영하세요.",
+                    "scene_description": "현재 장면의 배경, 공간, 감각적 분위기를 풍부하게 묘사해주세요.",
+                    "tension": "현재 장면의 긴장감과 갈등을 고조시키는 내용을 이어 써주세요. 캐릭터의 충돌이나 위기감을 높여주세요.",
+                    "transition": "현재 장면을 자연스럽게 마무리하고 다음 장면으로 전환하는 내용을 써주세요.",
+                    "inner_monologue": "주인공의 내면 심리, 감정, 생각을 깊이 있게 묘사해주세요. 1인칭 시점으로 내면을 표현하세요.",
                     "polish": "다음 텍스트를 작가의 문체를 유지하면서 더 자연스럽고 매끄럽게 다듬어주세요.",
                     "expand": "다음 텍스트를 2-3배로 확장하여 묘사와 감정을 풍부하게 만들어주세요.",
                     "shorten": "다음 텍스트의 핵심만 남기고 간결하게 압축해주세요.",
@@ -82,15 +113,13 @@ class AIService:
 
             create_kwargs: dict = dict(
                 model=MODEL,
-                max_tokens=2000,
+                max_completion_tokens=max_tokens,
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_message},
                 ],
                 stream=True,
             )
-            if temperature is not None:
-                create_kwargs["temperature"] = max(0.1, min(2.0, temperature))
             stream = client.chat.completions.create(**create_kwargs)
             for chunk in stream:
                 text = chunk.choices[0].delta.content
@@ -167,7 +196,7 @@ class AIService:
 
             stream = client.chat.completions.create(
                 model=MODEL,
-                max_tokens=4000,
+                max_completion_tokens=4000,
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_message},
@@ -238,7 +267,7 @@ class AIService:
 
             stream = client.chat.completions.create(
                 model=MODEL,
-                max_tokens=4000,
+                max_completion_tokens=4000,
                 messages=[{"role": "user", "content": prompt}],
                 stream=True,
             )
@@ -309,7 +338,7 @@ JSON 형식:
 
             response = client.chat.completions.create(
                 model=MODEL,
-                max_tokens=500,
+                max_completion_tokens=500,
                 messages=[{"role": "user", "content": prompt}],
             )
 
@@ -370,7 +399,7 @@ JSON 형식:
 
             response = client.chat.completions.create(
                 model=MODEL,
-                max_tokens=1000,
+                max_completion_tokens=1000,
                 messages=[{"role": "user", "content": prompt}],
             )
 
@@ -444,7 +473,7 @@ JSON 형식:
 
             response = client.chat.completions.create(
                 model=MODEL,
-                max_tokens=1500,
+                max_completion_tokens=1500,
                 messages=[{"role": "user", "content": prompt}],
             )
 
@@ -538,7 +567,7 @@ JSON 형식:
 
             response = client.chat.completions.create(
                 model=MODEL,
-                max_tokens=2000,
+                max_completion_tokens=2000,
                 messages=[{"role": "user", "content": prompt}],
             )
 
@@ -586,7 +615,7 @@ JSON 형식:
 
             response = client.chat.completions.create(
                 model=MODEL,
-                max_tokens=1500,
+                max_completion_tokens=1500,
                 messages=[{"role": "user", "content": prompt}],
             )
 
@@ -720,7 +749,7 @@ JSON 형식:
         try:
             response = client.chat.completions.create(
                 model=MODEL,
-                max_tokens=2500,
+                max_completion_tokens=2500,
                 messages=[{"role": "user", "content": prompt}],
             )
             text = response.choices[0].message.content
@@ -803,7 +832,7 @@ JSON 형식:
         try:
             response = client.chat.completions.create(
                 model=MODEL,
-                max_tokens=1500,
+                max_completion_tokens=1500,
                 messages=[{"role": "user", "content": prompt}],
             )
             text = response.choices[0].message.content
@@ -897,7 +926,7 @@ JSON 형식:
         try:
             stream = client.chat.completions.create(
                 model=MODEL,
-                max_tokens=3000,
+                max_completion_tokens=3000,
                 messages=[{"role": "user", "content": prompt}],
                 stream=True,
             )

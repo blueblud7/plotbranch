@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { projectsApi, chaptersApi, branchesApi } from '@/lib/api-client';
 import { useAuthStore } from '@/lib/store/authStore';
@@ -10,7 +10,7 @@ import BranchPanel from '@/components/editor/BranchPanel';
 import AISidebar from '@/components/editor/AISidebar';
 import SearchModal from '@/components/editor/SearchModal';
 import EasyModeHeader from '@/components/editor/EasyModeHeader';
-import EasyModeFloatingBar from '@/components/editor/EasyModeFloatingBar';
+import EasyModeFloatingBar, { type EasyModeFloatingBarHandle } from '@/components/editor/EasyModeFloatingBar';
 import EasyModeSuggestion from '@/components/editor/EasyModeSuggestion';
 import EasyModeOnboarding from '@/components/editor/EasyModeOnboarding';
 import WebNovelPreviewModal from '@/components/editor/WebNovelPreviewModal';
@@ -96,6 +96,7 @@ export default function EditorPage() {
   const [insertTrigger, setInsertTrigger] = useState<{ content: string; id: number } | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [easyCharCount, setEasyCharCount] = useState(0);
+  const floatingBarRef = useRef<EasyModeFloatingBarHandle>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const isEasy = mode === 'easy';
@@ -273,10 +274,8 @@ export default function EditorPage() {
     }
   };
 
-  // Easy mode: handle suggestion action — currently a no-op placeholder
-  // (suggestions point users toward the floating bar actions)
-  const handleSuggestionAction = useCallback((_message: string, _action?: string) => {
-    // placeholder: suggestions guide the user, floating bar handles execution
+  const handleSuggestionAction = useCallback((message: string, action?: string) => {
+    floatingBarRef.current?.triggerAction(message, action);
   }, []);
 
   const getChapterPlainText = (contentJson: Record<string, any>): string => {
@@ -345,6 +344,7 @@ export default function EditorPage() {
 
         {/* Floating action bar */}
         <EasyModeFloatingBar
+          ref={floatingBarRef}
           projectId={projectId}
           chapterId={currentChapter?.id}
           chapterContent={chapterPlainText}

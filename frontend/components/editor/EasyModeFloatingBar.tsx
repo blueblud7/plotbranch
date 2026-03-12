@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { ChevronUp, ChevronRight, Loader2, Sparkles } from 'lucide-react';
 import { streamAIContent } from '@/lib/ai-stream';
 import { useEditorStore } from '@/lib/store/editorStore';
@@ -34,6 +34,10 @@ const CREATIVITY_LABELS: Record<number, { label: string; desc: string; color: st
   5: { label: '자유', desc: '실험적', color: 'text-pink-600 dark:text-pink-400' },
 };
 
+export interface EasyModeFloatingBarHandle {
+  triggerAction: (message: string, action?: string) => void;
+}
+
 interface EasyModeFloatingBarProps {
   projectId: string;
   chapterId?: string;
@@ -44,7 +48,7 @@ interface EasyModeFloatingBarProps {
   onNextChapter: () => void;
 }
 
-export default function EasyModeFloatingBar({
+const EasyModeFloatingBar = forwardRef<EasyModeFloatingBarHandle, EasyModeFloatingBarProps>(function EasyModeFloatingBar({
   projectId,
   chapterId,
   chapterContent,
@@ -52,7 +56,7 @@ export default function EasyModeFloatingBar({
   charGoal,
   onInsert,
   onNextChapter,
-}: EasyModeFloatingBarProps) {
+}, ref) {
   const { aiCreativity, setAiCreativity } = useEditorStore();
   const [showMore, setShowMore] = useState(false);
   const [showCreativity, setShowCreativity] = useState(false);
@@ -92,6 +96,10 @@ export default function EasyModeFloatingBar({
       setIsStreaming(false);
     }
   };
+
+  useImperativeHandle(ref, () => ({
+    triggerAction: (message: string, action?: string) => runAction(message, action),
+  }));
 
   const handleInsert = () => {
     if (preview) {
@@ -249,4 +257,6 @@ export default function EasyModeFloatingBar({
       </div>
     </div>
   );
-}
+});
+
+export default EasyModeFloatingBar;
