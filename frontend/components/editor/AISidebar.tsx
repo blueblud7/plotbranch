@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertCircle, Info, Zap, Plus, Trash2, Edit2, Download, MessageSquare, Wrench, Wand2, Brain, BookOpen, GitCompare, TrendingUp, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Info, Zap, Plus, Trash2, Edit2, Download, MessageSquare, Wrench, Wand2, Brain, BookOpen, GitCompare, TrendingUp, ShieldCheck, ImagePlus, Loader2 } from 'lucide-react';
 import { aiApi, charactersApi, worldRulesApi, snapshotsApi, aiChecksApi, progressionApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import Modal from '@/components/ui/Modal';
@@ -67,6 +67,7 @@ interface CharacterProfile {
   background?: CharacterBackground;
   role?: string;
   notes?: string;
+  image_url?: string;
 }
 
 interface Character {
@@ -115,6 +116,7 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
 
   // Settings Tab State
   const [characters, setCharacters] = useState<Character[]>([]);
+  const [generatingImageFor, setGeneratingImageFor] = useState<string | null>(null);
   const [worldRules, setWorldRules] = useState<WorldRule[]>([]);
   const [showCharacterModal, setShowCharacterModal] = useState(false);
   const [showWorldRuleModal, setShowWorldRuleModal] = useState(false);
@@ -228,6 +230,28 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
     } catch (error) {
       console.error('Failed to delete character:', error);
       toast.error('캐릭터 삭제에 실패했습니다');
+    }
+  };
+
+  const handleGenerateImage = async (characterId: string) => {
+    setGeneratingImageFor(characterId);
+    try {
+      const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') || '' : '';
+      const res = await fetch(`${API_BASE_URL}/api/characters/${characterId}/generate-image`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || '이미지 생성 실패');
+      }
+      toast.success('캐릭터 이미지가 생성되었습니다');
+      loadCharacters();
+    } catch (e: any) {
+      toast.error(e.message || '이미지 생성 중 오류가 발생했습니다');
+    } finally {
+      setGeneratingImageFor(null);
     }
   };
 
@@ -693,40 +717,66 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
               ) : (
                 <div className="space-y-2 mb-3">
                   {characters.map((char) => (
-                    <div key={char.id} className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg flex items-center justify-between">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <p className="font-medium text-sm text-gray-900 dark:text-gray-100">{char.name}</p>
-                          {char.profile?.role && (
-                            <span className="text-xs bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400 px-1.5 py-0.5 rounded">{char.profile.role}</span>
-                          )}
-                          {char.profile?.species?.major && (
-                            <span className="text-xs bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-400 px-1.5 py-0.5 rounded">
-                              {char.profile.species.major}{char.profile.species.minor ? ` · ${char.profile.species.minor}` : ''}
+                    <div key={char.id} className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                      <div className="flex items-start gap-2.5">
+                        {/* 캐릭터 아바타 */}
+                        <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+                          {char.profile?.image_url ? (
+                            <img
+                              src={char.profile.image_url}
+                              alt={char.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-lg font-bold text-gray-400 dark:text-gray-500">
+                              {char.name[0]}
                             </span>
                           )}
                         </div>
-                        {char.aliases && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">별명: {char.aliases}</p>}
-                        {char.profile?.personality?.traits && char.profile.personality.traits.length > 0 && (
-                          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 truncate">{char.profile.personality.traits.join(', ')}</p>
-                        )}
-                      </div>
-                      <div className="flex gap-1">
-                        <button
-                          onClick={() => {
-                            setEditingCharacter(char);
-                            setShowCharacterModal(true);
-                          }}
-                          className="p-1 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition"
-                        >
-                          <Edit2 size={16} />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteCharacter(char.id)}
-                          className="p-1 text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition"
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <p className="font-medium text-sm text-gray-900 dark:text-gray-100">{char.name}</p>
+                            {char.profile?.role && (
+                              <span className="text-xs bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400 px-1.5 py-0.5 rounded">{char.profile.role}</span>
+                            )}
+                            {char.profile?.species?.major && (
+                              <span className="text-xs bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-400 px-1.5 py-0.5 rounded">
+                                {char.profile.species.major}{char.profile.species.minor ? ` · ${char.profile.species.minor}` : ''}
+                              </span>
+                            )}
+                          </div>
+                          {char.aliases && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">별명: {char.aliases}</p>}
+                          {char.profile?.personality?.traits && char.profile.personality.traits.length > 0 && (
+                            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 truncate">{char.profile.personality.traits.join(', ')}</p>
+                          )}
+                        </div>
+                        <div className="flex gap-1 shrink-0">
+                          <button
+                            onClick={() => handleGenerateImage(char.id)}
+                            disabled={generatingImageFor === char.id}
+                            title={char.profile?.image_url ? '이미지 재생성' : '이미지 생성'}
+                            className="p-1 text-gray-500 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 transition disabled:opacity-40"
+                          >
+                            {generatingImageFor === char.id
+                              ? <Loader2 size={15} className="animate-spin" />
+                              : <ImagePlus size={15} />}
+                          </button>
+                          <button
+                            onClick={() => {
+                              setEditingCharacter(char);
+                              setShowCharacterModal(true);
+                            }}
+                            className="p-1 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition"
+                          >
+                            <Edit2 size={15} />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteCharacter(char.id)}
+                            className="p-1 text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}

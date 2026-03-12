@@ -16,11 +16,18 @@ function CharacterCard({ data, name }: { data: Record<string, any>; name: string
   const personality: string[] = profile.personality_traits || profile.traits || [];
   const speech = profile.speech_style || profile.speaking_style || '';
   const appearance = profile.appearance || profile.physical_description || '';
+  const imageUrl = profile.image_url || null;
 
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <span className="w-2 h-2 rounded-full bg-amber-400 flex-shrink-0" />
+        {imageUrl ? (
+          <img src={imageUrl} alt={name} className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />
+        ) : (
+          <span className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900 flex items-center justify-center text-sm font-bold text-amber-600 dark:text-amber-400 flex-shrink-0">
+            {name[0]}
+          </span>
+        )}
         <h3 className="font-semibold text-gray-900 dark:text-gray-100 text-sm truncate">{name}</h3>
         <span className="ml-auto text-xs px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-300 flex-shrink-0">
           캐릭터

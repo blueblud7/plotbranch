@@ -55,6 +55,7 @@ class CharacterProfile(BaseModel):
     background: CharacterBackground = Field(default_factory=CharacterBackground)
     role: Optional[str] = Field(None, description="작품 내 역할 (예: '주인공', '조력자', '빌런')")
     notes: Optional[str] = Field(None, description="작가 메모/기타")
+    image_url: Optional[str] = Field(None, description="AI 생성 캐릭터 이미지 URL")
     extra: Dict[str, Any] = Field(default_factory=dict, description="추가 자유 입력")
 
 

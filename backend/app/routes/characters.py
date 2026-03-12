@@ -8,6 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
 from app.schemas.character import (
     CharacterCreate,
@@ -109,6 +110,72 @@ async def update_character(
 
     updated = CharacterService.update_character(db, character, character_update)
     return CharacterResponse.from_orm_with_profile(updated)
+
+
+@router.post("/{character_id}/generate-image")
+async def generate_character_image(
+    character_id: UUID,
+    db: Session = Depends(get_db),
+):
+    """
+    캐릭터 외모 설명을 기반으로 DALL-E 3 이미지 생성
+    """
+    character = CharacterService.get_character(db, character_id)
+    if not character:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
+
+    if not settings.OPENAI_API_KEY:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="OpenAI API 키가 설정되지 않았습니다")
+
+    from openai import OpenAI
+    client = OpenAI(api_key=settings.OPENAI_API_KEY)
+
+    profile = character.profile_json or {}
+    appearance = profile.get("appearance") or {}
+    name = character.name
+    role = profile.get("role") or ""
+
+    # 외모 설명 조합
+    parts = []
+    if appearance.get("gender"): parts.append(appearance["gender"])
+    if appearance.get("age"): parts.append(f"{appearance['age']} 나이")
+    if appearance.get("hair"): parts.append(f"{appearance['hair']} 머리")
+    if appearance.get("eyes"): parts.append(f"{appearance['eyes']} 눈")
+    if appearance.get("face"): parts.append(appearance["face"])
+    if appearance.get("body"): parts.append(appearance["body"])
+    if appearance.get("clothing_style"): parts.append(f"복장: {appearance['clothing_style']}")
+    if appearance.get("special_marks"): parts.append(appearance["special_marks"])
+
+    appearance_desc = ", ".join(parts) if parts else "일반적인 외모"
+    role_desc = f" ({role})" if role else ""
+
+    prompt = (
+        f"Character portrait of '{name}'{role_desc}. "
+        f"{appearance_desc}. "
+        "Digital art style, detailed fantasy illustration, dramatic lighting, "
+        "upper body portrait, white background, high quality."
+    )
+
+    try:
+        response = client.images.generate(
+            model="dall-e-3",
+            prompt=prompt,
+            size="1024x1024",
+            quality="standard",
+            n=1,
+        )
+        image_url = response.data[0].url
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"이미지 생성 실패: {str(e)}")
+
+    # profile_json에 image_url 저장
+    updated_profile = dict(profile)
+    updated_profile["image_url"] = image_url
+    character.profile_json = updated_profile
+    db.commit()
+    db.refresh(character)
+
+    return {"image_url": image_url}
 
 
 @router.delete("/{character_id}", status_code=status.HTTP_204_NO_CONTENT)
