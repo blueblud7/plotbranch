@@ -23,6 +23,8 @@ class Settings(BaseSettings):
 
     # API Keys
     OPENAI_API_KEY: str = ""
+    # 기본 AI 모델 (env: AI_MODEL). gpt-5-nano(추론형, 저렴) / gpt-4o-mini(비추론, 안정) 등
+    AI_MODEL: str = "gpt-5-nano"
     SUPABASE_URL: str = ""
     SUPABASE_KEY: str = ""
 

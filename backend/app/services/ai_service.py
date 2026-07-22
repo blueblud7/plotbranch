@@ -19,10 +19,44 @@ from app.services.lorebook_service import LorebookService
 
 logger = logging.getLogger(__name__)
 
-MODEL = "gpt-5-nano"
+MODEL = settings.AI_MODEL
 
 # Initialize OpenAI client
 client = OpenAI(api_key=settings.OPENAI_API_KEY)
+
+
+def _is_reasoning_model(model: str) -> bool:
+    """gpt-5*, o1/o3/o4* 등 추론(reasoning) 모델 여부."""
+    m = (model or "").lower()
+    return m.startswith("gpt-5") or m.startswith("o1") or m.startswith("o3") or m.startswith("o4")
+
+
+def create_completion(**kwargs):
+    """모든 OpenAI 채팅 호출을 통과시키는 중앙 래퍼.
+
+    모델 종류에 따라 파라미터를 정규화한다:
+      - 추론 모델(gpt-5* 등): max_tokens→max_completion_tokens, reasoning_effort='minimal' 주입,
+        temperature 제거(기본값만 허용). minimal이면 추론 토큰≈0이라 출력 예산이 보장됨.
+      - 비추론 모델(gpt-4o-mini 등): max_completion_tokens→max_tokens, reasoning_effort 제거.
+    이 정규화가 없으면 gpt-5-nano가 추론 토큰으로 예산을 소진해 '빈 응답'이 발생한다.
+    """
+    model = kwargs.get("model") or settings.AI_MODEL
+    kwargs["model"] = model
+
+    if _is_reasoning_model(model):
+        if "max_tokens" in kwargs:
+            kwargs["max_completion_tokens"] = kwargs.pop("max_tokens")
+        if "max_completion_tokens" in kwargs:
+            # JSON/구조화 출력 잘림 방지용 하한
+            kwargs["max_completion_tokens"] = max(int(kwargs["max_completion_tokens"]), 1024)
+        kwargs.setdefault("reasoning_effort", "minimal")
+        kwargs.pop("temperature", None)
+    else:
+        if "max_completion_tokens" in kwargs:
+            kwargs["max_tokens"] = kwargs.pop("max_completion_tokens")
+        kwargs.pop("reasoning_effort", None)
+
+    return client.chat.completions.create(**kwargs)
 
 
 class AIService:
@@ -119,7 +153,7 @@ class AIService:
                 ],
                 stream=True,
             )
-            stream = client.chat.completions.create(**create_kwargs)
+            stream = create_completion(**create_kwargs)
             for chunk in stream:
                 text = chunk.choices[0].delta.content
                 if text:
@@ -193,7 +227,7 @@ class AIService:
 
             user_message = f"제목: {title}\n\n시놉시스:\n{synopsis}\n\n위 시놉시스를 바탕으로 {chapter_count}개 챕터의 플롯 구조를 생성해주세요."
 
-            stream = client.chat.completions.create(
+            stream = create_completion(
                 model=MODEL,
                 max_completion_tokens=4000,
                 messages=[
@@ -264,7 +298,7 @@ class AIService:
 ## 핵심 갈등/규칙
 (세계를 움직이는 핵심 갈등, 반드시 지켜야 할 세계관 규칙, 복선 요소)"""
 
-            stream = client.chat.completions.create(
+            stream = create_completion(
                 model=MODEL,
                 max_completion_tokens=4000,
                 messages=[{"role": "user", "content": prompt}],
@@ -335,7 +369,7 @@ JSON 형식:
   "summary": "AI 프롬프트에 삽입할 한 줄 문체 설명 (예: 3인칭 전지적 시점, 간결한 단문, 감정 절제된 담담한 문체)"
 }}"""
 
-            response = client.chat.completions.create(
+            response = create_completion(
                 model=MODEL,
                 max_completion_tokens=500,
                 messages=[{"role": "user", "content": prompt}],
@@ -396,7 +430,7 @@ JSON 형식:
   "summary": "이 레퍼런스에서 배울 핵심 기법 한 줄 요약"
 }}"""
 
-            response = client.chat.completions.create(
+            response = create_completion(
                 model=MODEL,
                 max_completion_tokens=1000,
                 messages=[{"role": "user", "content": prompt}],
@@ -470,7 +504,7 @@ JSON 형식:
   "overall_advice": "종합 개선 포인트 2-3줄"
 }}"""
 
-            response = client.chat.completions.create(
+            response = create_completion(
                 model=MODEL,
                 max_completion_tokens=1500,
                 messages=[{"role": "user", "content": prompt}],
@@ -593,7 +627,7 @@ JSON 형식:
                 chapter_content, characters, world_rules,
             )
 
-            response = client.chat.completions.create(
+            response = create_completion(
                 model=MODEL,
                 max_completion_tokens=2000,
                 messages=[{"role": "user", "content": prompt}],
@@ -641,7 +675,7 @@ JSON 형식:
                 chapter_content, existing_entities,
             )
 
-            response = client.chat.completions.create(
+            response = create_completion(
                 model=MODEL,
                 max_completion_tokens=1500,
                 messages=[{"role": "user", "content": prompt}],
@@ -775,7 +809,7 @@ JSON 형식:
 }}"""
 
         try:
-            response = client.chat.completions.create(
+            response = create_completion(
                 model=MODEL,
                 max_completion_tokens=2500,
                 messages=[{"role": "user", "content": prompt}],
@@ -858,7 +892,7 @@ JSON 형식:
 }}"""
 
         try:
-            response = client.chat.completions.create(
+            response = create_completion(
                 model=MODEL,
                 max_completion_tokens=1500,
                 messages=[{"role": "user", "content": prompt}],
@@ -952,7 +986,7 @@ JSON 형식:
 한국어로, 친절하고 통찰력 있게 작성하세요. 마크다운 헤딩(##)을 활용해 구조화하세요."""
 
         try:
-            stream = client.chat.completions.create(
+            stream = create_completion(
                 model=MODEL,
                 max_completion_tokens=3000,
                 messages=[{"role": "user", "content": prompt}],
@@ -1049,7 +1083,7 @@ JSON 형식:
 }}"""
 
         try:
-            response = client.chat.completions.create(
+            response = create_completion(
                 model=MODEL,
                 max_completion_tokens=2500,
                 messages=[{"role": "user", "content": prompt}],

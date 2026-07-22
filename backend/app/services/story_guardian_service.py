@@ -26,7 +26,7 @@ from app.models.ai_check import AICheck
 from app.models.chapter import Chapter
 from app.models.character import Character
 from app.models.world_rule import WorldRule
-from app.services.ai_service import AIService, MODEL, client
+from app.services.ai_service import AIService, MODEL, client, create_completion
 
 logger = logging.getLogger(__name__)
 
@@ -195,7 +195,7 @@ class StoryGuardianService:
 }}"""
 
         try:
-            response = client.chat.completions.create(
+            response = create_completion(
                 model=MODEL,
                 max_completion_tokens=3000,
                 messages=[{"role": "user", "content": prompt}],
@@ -277,7 +277,7 @@ class StoryGuardianService:
 severity는 info | warning | error 중 하나. 이탈이 없으면 deviations는 빈 배열, aligned는 true."""
 
         try:
-            response = client.chat.completions.create(
+            response = create_completion(
                 model=MODEL,
                 max_completion_tokens=2000,
                 messages=[{"role": "user", "content": prompt}],
@@ -380,7 +380,7 @@ severity는 info | warning | error 중 하나. 이탈이 없으면 deviations는
 }}"""
 
         try:
-            response = client.chat.completions.create(
+            response = create_completion(
                 model=MODEL,
                 max_completion_tokens=1800,
                 messages=[{"role": "user", "content": prompt}],
@@ -561,7 +561,7 @@ severity는 info | warning | error 중 하나. 이탈이 없으면 deviations는
 }}"""
 
         try:
-            response = client.chat.completions.create(
+            response = create_completion(
                 model=MODEL,
                 max_completion_tokens=2000,
                 messages=[{"role": "user", "content": prompt}],
