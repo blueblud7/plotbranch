@@ -15,6 +15,7 @@ from app.models.ai_check import AICheck
 from app.models.chapter import Chapter
 from app.models.character import Character
 from app.models.world_rule import WorldRule
+from app.services.lorebook_service import LorebookService
 
 logger = logging.getLogger(__name__)
 
@@ -51,20 +52,18 @@ class AIService:
                 valid_uuid = False
 
             if valid_uuid:
-                characters = db.query(Character).filter(
-                    Character.project_id == project_id
-                ).all()
                 world_rules = db.query(WorldRule).filter(
                     WorldRule.project_id == project_id
                 ).all()
             else:
-                characters = []
                 world_rules = []
 
             system_prompt = AIService._build_chat_system_prompt(
-                characters=characters,
                 world_rules=world_rules,
                 chapter_content=chapter_content,
+                db=db if valid_uuid else None,
+                project_id=project_id if valid_uuid else None,
+                scene_hint=message,
             )
 
             # Length settings for "continue" action
@@ -493,10 +492,21 @@ JSON 형식:
 
     @staticmethod
     def _build_chat_system_prompt(
-        characters: list,
         world_rules: list,
         chapter_content: str,
+        db: Optional[Session] = None,
+        project_id: Optional[str] = None,
+        scene_hint: str = "",
     ) -> str:
+        """시스템 프롬프트 구성.
+
+        프롬프트 캐싱을 위해 '안정 프리픽스 → 가변 후미' 순서로 배치한다:
+          1) 고정 지시문 + 작가 문체 + 레퍼런스 기법   (거의 안 변함 → 캐시 프리픽스)
+          2) 설정집(Lorebook) 선택 주입 — 현재 씬에 등장하는 항목만  (가변)
+          3) 현재 챕터 본문                                          (가변, 맨 뒤)
+        설정집은 캐릭터/세계관 '전량 얕은 덤프' 대신 씬 관련 항목만 풀 디테일로 넣는다.
+        """
+        # ---- 1) 안정 프리픽스 ----
         parts = [
             "당신은 소설 작가를 돕는 AI 글쓰기 어시스턴트입니다.",
             "한국어로 대답하세요. 작가의 문체와 스타일을 존중하면서 도움을 제공하세요.",
@@ -527,22 +537,40 @@ JSON 형식:
             if summaries:
                 parts.append(f"\n참고 레퍼런스 기법: {', '.join(summaries)}. 이 기법들을 적절히 활용하세요.")
 
-        if characters:
-            char_info = []
-            for c in characters:
-                info = f"- {c.name}"
-                if c.profile_json:
+        # ---- 2) 설정집 선택 주입 (Lorebook) ----
+        lore_text = ""
+        if db is not None and project_id:
+            try:
+                scene_text = (chapter_content or "") + "\n" + (scene_hint or "")
+                lore = LorebookService.build_context(db, project_id, scene_text)
+                lore_text = lore.get("text", "")
+            except Exception as e:
+                logger.warning(f"Lorebook injection skipped: {e}")
+
+        if lore_text:
+            parts.append("\n" + lore_text)
+        else:
+            # 폴백: 설정집이 비어있으면 최소한 인물 이름/역할이라도 (기존 동작 유지)
+            characters = []
+            if db is not None and project_id:
+                try:
+                    characters = db.query(Character).filter(
+                        Character.project_id == project_id,
+                        Character.deleted_at.is_(None),
+                    ).all()
+                except Exception:
+                    characters = []
+            if characters:
+                char_info = []
+                for c in characters:
+                    info = f"- {c.name}"
                     profile = c.profile_json if isinstance(c.profile_json, dict) else {}
                     if profile.get("role"):
                         info += f" ({profile['role']})"
-                char_info.append(info)
-            parts.append(f"\n등장인물:\n" + "\n".join(char_info))
+                    char_info.append(info)
+                parts.append("\n등장인물:\n" + "\n".join(char_info))
 
-        non_internal_rules = [r for r in world_rules if not r.category.startswith("_ai_")]
-        if non_internal_rules:
-            rule_info = [f"- [{r.category}] {r.title or ''}: {r.rule_text[:100]}" for r in non_internal_rules]
-            parts.append(f"\n세계관 규칙:\n" + "\n".join(rule_info))
-
+        # ---- 3) 현재 챕터 본문 (가변, 맨 뒤) ----
         if chapter_content:
             truncated = chapter_content[:2000]
             parts.append(f"\n현재 작성 중인 챕터 내용:\n---\n{truncated}\n---")
@@ -939,6 +967,116 @@ JSON 형식:
             logger.error(f"Arc summary failed: {str(e)}")
             yield f"data: {json.dumps({'text': f'오류: {str(e)}'}, ensure_ascii=False)}\n\n"
             yield "data: [DONE]\n\n"
+
+    @staticmethod
+    def generate_beats(
+        db: Session,
+        chapter_id: UUID,
+        project_id: str,
+        count: int = 5,
+        instruction: Optional[str] = None,
+    ) -> dict:
+        """챕터 내용/제목/씬메타를 바탕으로 비트(아웃라인 단위) 목록을 생성"""
+        if not settings.OPENAI_API_KEY:
+            return {"error": "API 키가 설정되지 않았습니다"}
+
+        chapter = db.query(Chapter).filter(Chapter.id == chapter_id).first()
+        if not chapter:
+            return {"error": "챕터를 찾을 수 없습니다"}
+
+        chapter_text = AIService._extract_text_from_json(chapter.content_json or {}, 4000)
+
+        scene_meta = chapter.scene_meta if isinstance(chapter.scene_meta, dict) else {}
+        scene_meta_str = ""
+        if scene_meta:
+            parts = []
+            if scene_meta.get("pov"): parts.append(f"POV: {scene_meta['pov']}")
+            if scene_meta.get("location"): parts.append(f"장소: {scene_meta['location']}")
+            if scene_meta.get("time_setting"): parts.append(f"시간: {scene_meta['time_setting']}")
+            if scene_meta.get("tone"): parts.append(f"톤: {scene_meta['tone']}")
+            if parts:
+                scene_meta_str = "## 씬 메타\n" + ", ".join(parts) + "\n\n"
+
+        digest_rule = db.query(WorldRule).filter(
+            WorldRule.project_id == project_id,
+            WorldRule.category == "_chapter_digest",
+            WorldRule.title == f"digest_{str(chapter_id)}",
+        ).first()
+        digest_summary = ""
+        if digest_rule:
+            try:
+                d = json.loads(digest_rule.rule_text)
+                if d.get("summary"):
+                    digest_summary = f"## 챕터 다이제스트\n{d['summary']}\n\n"
+            except Exception:
+                pass
+
+        characters = db.query(Character).filter(
+            Character.project_id == project_id,
+            Character.deleted_at.is_(None),
+        ).all()
+        char_lines = []
+        for c in characters[:10]:
+            p = c.profile_json if isinstance(c.profile_json, dict) else {}
+            role = p.get("role", "")
+            char_lines.append(f"- {c.name}{f' ({role})' if role else ''}")
+        char_block = ("## 등장인물\n" + "\n".join(char_lines) + "\n\n") if char_lines else ""
+
+        existing_block = ""
+        if chapter_text.strip():
+            existing_block = f"## 현재 챕터 내용 (초안 또는 일부)\n{chapter_text[:3000]}\n\n"
+
+        instruction_block = f"## 추가 지시\n{instruction}\n\n" if instruction else ""
+
+        prompt = f"""당신은 소설의 챕터를 비트(scene/beat) 단위로 쪼개는 플로터입니다.
+챕터 [{chapter.title}]를 {count}개 안팎의 비트로 분해하세요. 각 비트는:
+- 단일 장면 또는 의미 단위 (장소·시점 변화 또는 갈등 단계 기준)
+- 30-100자 정도의 요약 (그 비트에서 무엇이 일어나는가)
+- 적절한 분량 추정 (target_words)
+- 이미 작성된 부분이라면 status는 "written", 미작성이면 "draft"
+
+{char_block}{scene_meta_str}{digest_summary}{existing_block}{instruction_block}---
+반드시 아래 JSON 형식으로만 응답하세요 (다른 텍스트 없이):
+{{
+  "beats": [
+    {{
+      "title": "비트 제목 (짧고 명료하게)",
+      "summary": "이 비트에서 일어나는 일",
+      "target_words": 500,
+      "status": "draft"
+    }}
+  ]
+}}"""
+
+        try:
+            response = client.chat.completions.create(
+                model=MODEL,
+                max_completion_tokens=2500,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            text = response.choices[0].message.content
+            j_start = text.find("{")
+            j_end = text.rfind("}") + 1
+            data = json.loads(text[j_start:j_end])
+            raw_beats = data.get("beats", [])
+
+            import uuid as _uuid
+            beats = []
+            for i, b in enumerate(raw_beats):
+                beats.append({
+                    "id": str(_uuid.uuid4()),
+                    "title": (b.get("title") or f"비트 {i+1}")[:200],
+                    "summary": b.get("summary") or "",
+                    "target_words": b.get("target_words") if isinstance(b.get("target_words"), int) else None,
+                    "status": b.get("status") if b.get("status") in ("draft", "written", "done") else "draft",
+                    "order": i,
+                })
+
+            return {"beats": beats}
+
+        except Exception as e:
+            logger.error(f"Beat generation failed: {str(e)}")
+            return {"error": f"비트 생성 중 오류가 발생했습니다: {str(e)}"}
 
     @staticmethod
     def _build_consistency_check_prompt(

@@ -57,6 +57,9 @@ class Chapter(Base):
     # Scene metadata
     scene_meta = Column(GenericJSON, nullable=True)  # pov, location, time_setting, tone, status
 
+    # Beat-level outline: list of {id, title, summary, target_words, status, order}
+    outline_beats = Column(GenericJSON, nullable=True)
+
     # Volume grouping (optional)
     volume_id = Column(GUID(), ForeignKey("volumes.id", ondelete="SET NULL"), nullable=True, index=True)
 

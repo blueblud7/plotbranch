@@ -4,21 +4,8 @@
 
 import axios, { AxiosInstance, InternalAxiosRequestConfig } from "axios";
 
-// 접속한 호스트 기준으로 API URL 자동 결정
-// - localhost/127.0.0.1: 로컬 개발용
-// - 그 외(LAN IP 등): 같은 호스트의 8000 포트
-const getApiBaseUrl = (): string => {
-  if (typeof window === "undefined") {
-    return process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-  }
-  const { hostname } = window.location;
-  if (hostname === "localhost" || hostname === "127.0.0.1") {
-    return "http://localhost:8000";
-  }
-  return `http://${hostname}:8000`;
-};
-
-const API_BASE_URL = getApiBaseUrl();
+// API URL: 빈 문자열 = 같은 origin (Next.js rewrites가 백엔드로 프록시)
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
 // Create Axios instance
 const apiClient: AxiosInstance = axios.create({
@@ -55,6 +42,109 @@ apiClient.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+// Shared types
+export type OutlineBeat = {
+  id: string;
+  title: string;
+  summary?: string | null;
+  target_words?: number | null;
+  status?: "draft" | "written" | "done";
+  order: number;
+};
+
+// ===== Story Guardian types =====
+export type PlanBeat = {
+  id: string;
+  act?: string;
+  title: string;
+  summary?: string;
+  intent?: string;
+  character_goals?: string;
+  chapter_hint?: string;
+  status?: "planned" | "in_progress" | "written" | "done";
+  order: number;
+};
+
+export type Deviation = {
+  severity: "info" | "warning" | "error";
+  planned?: string | null;
+  actual?: string | null;
+  impact?: string | null;
+  suggestion?: string | null;
+};
+
+export type DeviationResult = {
+  matched_beat?: string | null;
+  aligned: boolean;
+  deviations: Deviation[];
+};
+
+export type ArcMilestone = { stage: string; chapter_hint?: string | null; change?: string | null };
+export type CharacterArc = {
+  goal?: string | null;
+  need?: string | null;
+  flaw?: string | null;
+  milestones: ArcMilestone[];
+  resolution?: string | null;
+};
+
+export type CharacterDiagnostic = {
+  character_id: string;
+  name: string;
+  role?: string;
+  appearances: number;
+  last_seen_order?: number | null;
+  has_arc: boolean;
+  issues: { type: string; severity: "info" | "warning" | "error"; message: string }[];
+};
+
+export type Foreshadow = {
+  id: string;
+  label: string;
+  setup?: string;
+  setup_chapter?: string;
+  payoff?: string;
+  payoff_chapter?: string;
+  status?: "planted" | "paid" | "abandoned";
+  importance?: "high" | "medium" | "low";
+  notes?: string;
+};
+
+// ===== Lorebook (설정집) types =====
+export type LoreEntry = {
+  id: string;
+  kind: "character" | "world_rule";
+  name: string;
+  role?: string;
+  always_on: boolean;
+  keywords: string[];
+  using_default_kw: boolean;
+  enabled: boolean;
+  preview: string;
+};
+
+export type LoreEntityConfig = {
+  always_on?: boolean | null;
+  keywords?: string[] | null;
+  enabled?: boolean;
+};
+
+export type LorePreviewItem = {
+  id: string;
+  kind: "character" | "world_rule";
+  name: string;
+  always_on: boolean;
+  matched_keywords: string[];
+  chars: number;
+};
+
+export type LorePreview = {
+  included: LorePreviewItem[];
+  skipped: LorePreviewItem[];
+  used_chars: number;
+  budget_chars: number;
+};
 
 // API service methods
 export const authApi = {
@@ -105,7 +195,7 @@ export const chaptersApi = {
 
   getChapter: (chapterId: string) => apiClient.get(`/api/chapters/${chapterId}`),
 
-  updateChapter: (chapterId: string, data: Partial<{ title: string; content_json: Record<string, any>; scene_meta: Record<string, any> }>) =>
+  updateChapter: (chapterId: string, data: Partial<{ title: string; content_json: Record<string, any>; scene_meta: Record<string, any>; outline_beats: OutlineBeat[] }>) =>
     apiClient.put(`/api/chapters/${chapterId}`, data),
 
   deleteChapter: (chapterId: string) => apiClient.delete(`/api/chapters/${chapterId}`),
@@ -117,6 +207,9 @@ export const aiApi = {
 
   extractEntities: (data: { chapter_id: string; chapter_content: string; existing_entities: Record<string, any> }) =>
     apiClient.post("/api/ai/extract-entities", data),
+
+  generateBeats: (data: { chapter_id: string; count?: number; instruction?: string }) =>
+    apiClient.post<{ success: boolean; beats: OutlineBeat[] }>("/api/ai/generate-beats", data),
 };
 
 async function fetchSSEStream(
@@ -303,6 +396,57 @@ export const progressionApi = {
 
   getProgression: (projectId: string) =>
     apiClient.get(`/api/ai/progression/${projectId}`),
+};
+
+export const storyGuardianApi = {
+  // A. Story Plan
+  getPlan: (projectId: string) =>
+    apiClient.get<{ beats: PlanBeat[] }>(`/api/story-guardian/plan/${projectId}`),
+
+  savePlan: (projectId: string, beats: PlanBeat[]) =>
+    apiClient.put<{ beats: PlanBeat[] }>(`/api/story-guardian/plan/${projectId}`, { beats }),
+
+  generatePlan: (data: { project_id: string; count?: number; instruction?: string; premise?: string }) =>
+    apiClient.post<{ beats: PlanBeat[] }>(`/api/story-guardian/plan/generate`, data),
+
+  // B. Deviation Guard
+  detectDeviation: (projectId: string, chapterId: string) =>
+    apiClient.post<DeviationResult>(`/api/story-guardian/deviation`, {
+      project_id: projectId,
+      chapter_id: chapterId,
+    }),
+
+  // C. Character Arc Guardian
+  generateCharacterArc: (data: { project_id: string; character_id: string; instruction?: string }) =>
+    apiClient.post<{ arc: CharacterArc }>(`/api/story-guardian/character-arc`, data),
+
+  diagnose: (projectId: string) =>
+    apiClient.get<{ diagnostics: CharacterDiagnostic[]; total_chapters: number }>(
+      `/api/story-guardian/diagnose/${projectId}`
+    ),
+
+  // D. Foreshadow Ledger
+  getForeshadows: (projectId: string) =>
+    apiClient.get<{ items: Foreshadow[] }>(`/api/story-guardian/foreshadows/${projectId}`),
+
+  saveForeshadows: (projectId: string, items: Foreshadow[]) =>
+    apiClient.put<{ items: Foreshadow[] }>(`/api/story-guardian/foreshadows/${projectId}`, { items }),
+
+  scanForeshadows: (projectId: string) =>
+    apiClient.post<{ suggestions: Foreshadow[] }>(`/api/story-guardian/foreshadows/scan`, {
+      project_id: projectId,
+    }),
+};
+
+export const lorebookApi = {
+  list: (projectId: string) =>
+    apiClient.get<{ entries: LoreEntry[] }>(`/api/lorebook/${projectId}`),
+
+  saveConfig: (projectId: string, entities: Record<string, LoreEntityConfig>) =>
+    apiClient.put<{ entries: LoreEntry[] }>(`/api/lorebook/${projectId}`, { entities }),
+
+  preview: (projectId: string, sceneText: string) =>
+    apiClient.post<LorePreview>(`/api/lorebook/preview`, { project_id: projectId, scene_text: sceneText }),
 };
 
 export const exportApi = {

@@ -47,6 +47,24 @@ class CharacterBackground(BaseModel):
     secrets: Optional[str] = Field(None, description="비밀/숨겨진 사실")
 
 
+class ArcMilestone(BaseModel):
+    """캐릭터 서사의 한 단계(변화 지점)"""
+
+    stage: str = Field(..., description="단계 이름 (예: '거절', '각성', '희생')")
+    chapter_hint: Optional[str] = Field(None, description="예상/실제 챕터 위치 (예: '3-5화')")
+    change: Optional[str] = Field(None, description="이 단계에서 일어나는 내적/외적 변화")
+
+
+class CharacterArc(BaseModel):
+    """캐릭터 서사(아크) 골격 — 목표 → 시련 → 변화"""
+
+    goal: Optional[str] = Field(None, description="외적 목표 (want)")
+    need: Optional[str] = Field(None, description="내적 필요 (need)")
+    flaw: Optional[str] = Field(None, description="극복해야 할 결함")
+    milestones: List[ArcMilestone] = Field(default_factory=list, description="변화 단계들")
+    resolution: Optional[str] = Field(None, description="서사의 종착/해소")
+
+
 class CharacterProfile(BaseModel):
     """캐릭터 전체 프로필"""
 
@@ -56,6 +74,7 @@ class CharacterProfile(BaseModel):
     role: Optional[str] = Field(None, description="작품 내 역할 (예: '주인공', '조력자', '빌런')")
     notes: Optional[str] = Field(None, description="작가 메모/기타")
     image_url: Optional[str] = Field(None, description="AI 생성 캐릭터 이미지 URL")
+    arc: Optional[CharacterArc] = Field(None, description="캐릭터 서사 골격")
     extra: Dict[str, Any] = Field(default_factory=dict, description="추가 자유 입력")
 
 

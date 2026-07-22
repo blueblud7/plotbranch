@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertCircle, Info, Zap, Plus, Trash2, Edit2, Download, MessageSquare, Wrench, Wand2, Brain, BookOpen, GitCompare, TrendingUp, ShieldCheck, ImagePlus, Loader2 } from 'lucide-react';
+import { AlertCircle, Info, Zap, Plus, Trash2, Edit2, Download, MessageSquare, Wrench, Wand2, Brain, BookOpen, GitCompare, TrendingUp, ShieldCheck, ImagePlus, Loader2, ListTree, Shield, BookMarked } from 'lucide-react';
 import { aiApi, charactersApi, worldRulesApi, snapshotsApi, aiChecksApi, progressionApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import Modal from '@/components/ui/Modal';
@@ -12,6 +12,9 @@ import ReferenceAnalysisPanel from './ReferenceAnalysisPanel';
 import DiffModal, { extractPlainText } from './DiffModal';
 import StoryProgressionPanel from './StoryProgressionPanel';
 import WritingAssistantPanel from './WritingAssistantPanel';
+import OutlinePanel from './OutlinePanel';
+import StoryGuardianPanel from './StoryGuardianPanel';
+import LorebookPanel from './LorebookPanel';
 
 interface AICheck {
   id: string;
@@ -97,14 +100,15 @@ interface AISidebarProps {
   projectId: string;
   chapterId?: string;
   chapterContent?: string;
+  chapterWordCount?: number;
   onChapterRestore?: () => void;
   selectedText?: string;
   polishTrigger?: { text: string; action: string; id: number } | null;
   onInsert?: (text: string) => void;
 }
 
-export default function AISidebar({ projectId, chapterId, chapterContent = '', onChapterRestore, selectedText, polishTrigger, onInsert }: AISidebarProps) {
-  const [activeTab, setActiveTab] = useState<'write' | 'chat' | 'ai' | 'tools' | 'settings' | 'history' | 'progression'>('write');
+export default function AISidebar({ projectId, chapterId, chapterContent = '', chapterWordCount = 0, onChapterRestore, selectedText, polishTrigger, onInsert }: AISidebarProps) {
+  const [activeTab, setActiveTab] = useState<'write' | 'chat' | 'outline' | 'guardian' | 'lorebook' | 'ai' | 'tools' | 'settings' | 'history' | 'progression'>('write');
   const [isChecking, setIsChecking] = useState(false);
   const [isDeepChecking, setIsDeepChecking] = useState(false);
   const [deepCheckResult, setDeepCheckResult] = useState<any>(null);
@@ -486,6 +490,18 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
           <MessageSquare size={12} className="inline mr-0.5" />
           채팅
         </button>
+        <button onClick={() => setActiveTab('outline')} className={tabClass('outline')}>
+          <ListTree size={12} className="inline mr-0.5" />
+          구조
+        </button>
+        <button onClick={() => setActiveTab('guardian')} className={tabClass('guardian')}>
+          <Shield size={12} className="inline mr-0.5" />
+          가디언
+        </button>
+        <button onClick={() => setActiveTab('lorebook')} className={tabClass('lorebook')}>
+          <BookMarked size={12} className="inline mr-0.5" />
+          설정집
+        </button>
         <button onClick={() => setActiveTab('tools')} className={tabClass('tools')}>
           <Wrench size={12} className="inline mr-0.5" />
           도구
@@ -527,6 +543,21 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', o
             selectedText={selectedText}
             polishTrigger={polishTrigger}
           />
+        )}
+
+        {/* ===== Outline Tab ===== */}
+        {activeTab === 'outline' && (
+          <OutlinePanel chapterId={chapterId} chapterWordCount={chapterWordCount} />
+        )}
+
+        {/* ===== Story Guardian Tab ===== */}
+        {activeTab === 'guardian' && (
+          <StoryGuardianPanel projectId={projectId} chapterId={chapterId} />
+        )}
+
+        {/* ===== Lorebook Tab ===== */}
+        {activeTab === 'lorebook' && (
+          <LorebookPanel projectId={projectId} chapterContent={chapterContent} />
         )}
 
         {/* ===== Tools Tab ===== */}

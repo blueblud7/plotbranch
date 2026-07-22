@@ -53,6 +53,7 @@ class ChapterService:
             order_index=chapter_create.order_index or 0,
             content_json=chapter_create.content_json,
             word_count=word_count,
+            outline_beats=[b.model_dump() for b in chapter_create.outline_beats] if chapter_create.outline_beats else None,
         )
         db.add(chapter)
         db.commit()
@@ -91,6 +92,8 @@ class ChapterService:
             chapter.order_index = chapter_update.order_index
         if chapter_update.scene_meta is not None:
             chapter.scene_meta = chapter_update.scene_meta
+        if chapter_update.outline_beats is not None:
+            chapter.outline_beats = [b.model_dump() for b in chapter_update.outline_beats]
 
         db.commit()
         db.refresh(chapter)

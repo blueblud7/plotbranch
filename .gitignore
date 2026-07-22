@@ -21,6 +21,9 @@ frontend/.pnp.js
 frontend/coverage/
 
 # Backend (Python)
+__pycache__/
+*.py[cod]
+*$py.class
 backend/__pycache__/
 backend/*.py[cod]
 backend/*$py.class

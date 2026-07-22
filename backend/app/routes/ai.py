@@ -72,6 +72,47 @@ async def check_consistency(
         raise HTTPException(status_code=500, detail=f"Consistency check failed: {str(e)}")
 
 
+@router.post("/generate-beats")
+async def generate_beats(
+    data: dict,
+    db: Session = Depends(get_db),
+    current_user: UserResponse = Depends(get_current_user),
+):
+    """
+    Generate outline beats for a chapter from its summary/digest/content
+    """
+    try:
+        chapter_id = UUID(data.get("chapter_id"))
+        count = int(data.get("count") or 5)
+        instruction = data.get("instruction")
+
+        chapter = db.query(Chapter).filter(Chapter.id == chapter_id).first()
+        if not chapter:
+            raise HTTPException(status_code=404, detail="Chapter not found")
+        if chapter.branch.project.user_id != current_user.id:
+            raise HTTPException(status_code=403, detail="Unauthorized")
+
+        result = AIService.generate_beats(
+            db=db,
+            chapter_id=chapter_id,
+            project_id=str(chapter.project_id),
+            count=max(2, min(count, 12)),
+            instruction=instruction,
+        )
+
+        if "error" in result:
+            raise HTTPException(status_code=500, detail=result["error"])
+
+        return {"success": True, "beats": result["beats"]}
+
+    except HTTPException:
+        raise
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=f"Invalid chapter ID: {str(e)}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Beat generation failed: {str(e)}")
+
+
 @router.post("/extract-entities")
 async def extract_entities(
     data: dict,

@@ -518,6 +518,7 @@ export default function EditorPage() {
             projectId={projectId}
             chapterId={currentChapter?.id}
             chapterContent={chapterPlainText}
+            chapterWordCount={currentChapter?.word_count ?? 0}
             onChapterRestore={handleChapterRestore}
             selectedText={selectedText}
             polishTrigger={polishTrigger}

@@ -36,11 +36,16 @@ class WorldRuleService:
 
     @staticmethod
     def get_project_world_rules(db: Session, project_id: UUID) -> List[WorldRule]:
-        """Get all world rules in a project"""
+        """Get all world rules in a project.
+
+        밑줄(_) 접두어 카테고리는 시스템 내부용 데이터(_chapter_digest, _ai_style,
+        _ai_reference, _story_plan, _foreshadow 등)이므로 세계관 규칙 목록에서 제외한다.
+        """
         return (
             db.query(WorldRule)
             .filter(WorldRule.project_id == project_id)
             .filter(WorldRule.deleted_at.is_(None))
+            .filter(~WorldRule.category.startswith("_", autoescape=True))
             .order_by(WorldRule.created_at.desc())
             .all()
         )
