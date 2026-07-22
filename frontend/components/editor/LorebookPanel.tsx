@@ -189,7 +189,7 @@ function LoreCard({
   return (
     <div className={`border rounded-lg p-2 bg-white dark:bg-gray-800/50 ${entry.enabled ? 'border-gray-200 dark:border-gray-700' : 'border-gray-100 dark:border-gray-800 opacity-50'}`}>
       <div className="flex items-center gap-1.5">
-        {isChar ? <User size={13} className="text-blue-500 shrink-0" /> : <Globe size={13} className="text-emerald-500 shrink-0" />}
+        {isChar ? <User size={13} className="text-violet-500 shrink-0" /> : <Globe size={13} className="text-emerald-500 shrink-0" />}
         <span className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{entry.name}</span>
         {entry.role && <span className="text-[11px] text-gray-400 shrink-0">{entry.role}</span>}
 

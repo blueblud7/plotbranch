@@ -65,7 +65,7 @@ export default function EasyModeOnboarding() {
             <div
               key={i}
               className={`w-2 h-2 rounded-full transition ${
-                i === step ? 'bg-blue-500 w-5' : i < step ? 'bg-blue-300' : 'bg-gray-300 dark:bg-gray-600'
+                i === step ? 'bg-violet-500 w-5' : i < step ? 'bg-violet-300' : 'bg-gray-300 dark:bg-gray-600'
               }`}
             />
           ))}
@@ -90,7 +90,7 @@ export default function EasyModeOnboarding() {
           )}
           <button
             onClick={handleNext}
-            className="flex items-center gap-1.5 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition"
+            className="flex items-center gap-1.5 px-6 py-2.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold rounded-xl transition"
           >
             {step === STEPS.length - 1 ? '시작하기' : '다음'}
             {step < STEPS.length - 1 && <ChevronRight size={14} />}

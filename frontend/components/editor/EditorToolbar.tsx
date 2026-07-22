@@ -29,7 +29,7 @@ export default function EditorToolbar({ editor, onSave, isSaving }: EditorToolba
   const buttonClass = (isActive: boolean) =>
     `p-2 rounded transition ${
       isActive
-        ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400'
+        ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400'
         : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
     }`;
 
@@ -119,7 +119,7 @@ export default function EditorToolbar({ editor, onSave, isSaving }: EditorToolba
         <button
           onClick={onSave}
           disabled={isSaving}
-          className="ml-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 dark:disabled:bg-gray-600 text-white rounded-lg flex items-center gap-2 transition"
+          className="ml-auto px-4 py-2 bg-violet-600 hover:bg-violet-700 disabled:bg-gray-400 dark:disabled:bg-gray-600 text-white rounded-lg flex items-center gap-2 transition"
         >
           <Save size={18} />
           {isSaving ? '저장 중...' : '저장'}

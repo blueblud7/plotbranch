@@ -35,7 +35,7 @@ export default function EasyModePreview({
       {/* Content */}
       <div className="px-4 py-3 text-sm text-gray-800 dark:text-gray-200 leading-relaxed whitespace-pre-wrap max-h-48 overflow-y-auto">
         {preview}
-        {isStreaming && <span className="inline-block w-1.5 h-4 bg-blue-500 ml-0.5 animate-pulse rounded-sm" />}
+        {isStreaming && <span className="inline-block w-1.5 h-4 bg-violet-500 ml-0.5 animate-pulse rounded-sm" />}
       </div>
 
       {/* Actions */}
@@ -43,7 +43,7 @@ export default function EasyModePreview({
         <div className="flex gap-2 px-4 py-2 border-t border-gray-100 dark:border-gray-800">
           <button
             onClick={onInsert}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition"
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-lg transition"
           >
             <PlusCircle size={13} />
             삽입

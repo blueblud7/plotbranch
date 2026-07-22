@@ -150,7 +150,7 @@ export default function PlotGeneratorPanel({ projectId }: PlotGeneratorPanelProp
     }
   };
 
-  const inputCls = 'w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500';
+  const inputCls = 'w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500';
   const labelCls = 'block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1';
 
   return (
@@ -200,7 +200,7 @@ export default function PlotGeneratorPanel({ projectId }: PlotGeneratorPanelProp
             max={20}
             value={chapterCount}
             onChange={(e) => setChapterCount(Number(e.target.value))}
-            className="w-full accent-blue-600"
+            className="w-full accent-violet-600"
           />
           <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1">
             <span>3</span>
@@ -211,7 +211,7 @@ export default function PlotGeneratorPanel({ projectId }: PlotGeneratorPanelProp
         <button
           onClick={handleGenerate}
           disabled={isGenerating || !synopsis.trim()}
-          className="w-full px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 dark:disabled:bg-gray-600 text-white rounded-lg flex items-center justify-center gap-2 transition font-medium text-sm"
+          className="w-full px-4 py-2.5 bg-violet-600 hover:bg-violet-700 disabled:bg-gray-400 dark:disabled:bg-gray-600 text-white rounded-lg flex items-center justify-center gap-2 transition font-medium text-sm"
         >
           <Wand2 size={16} />
           {isGenerating ? '플롯 생성 중...' : '플롯 생성'}
@@ -222,7 +222,7 @@ export default function PlotGeneratorPanel({ projectId }: PlotGeneratorPanelProp
       {isGenerating && rawBuffer && plotChapters.length === 0 && (
         <div className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 rounded-lg p-3">
           <div className="flex items-center gap-2 mb-1">
-            <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
+            <div className="w-2 h-2 bg-violet-500 rounded-full animate-pulse" />
             <span>AI가 플롯을 생성하고 있습니다...</span>
           </div>
         </div>
@@ -248,7 +248,7 @@ export default function PlotGeneratorPanel({ projectId }: PlotGeneratorPanelProp
                   className="w-full flex items-center justify-between px-3 py-2.5 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 transition text-left"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="shrink-0 text-xs font-bold text-blue-600 dark:text-blue-400 w-5">
+                    <span className="shrink-0 text-xs font-bold text-violet-600 dark:text-violet-400 w-5">
                       {ch.index}
                     </span>
                     <span className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">

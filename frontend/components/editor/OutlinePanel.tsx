@@ -235,7 +235,7 @@ export default function OutlinePanel({ chapterId, chapterWordCount = 0 }: Outlin
       {/* Add beat */}
       <button
         onClick={addBeat}
-        className="w-full px-3 py-2 text-sm bg-blue-100 dark:bg-blue-900/30 hover:bg-blue-200 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
+        className="w-full px-3 py-2 text-sm bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-900/50 text-violet-600 dark:text-violet-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
       >
         <Plus size={16} />
         비트 추가
@@ -309,7 +309,7 @@ function BeatCard({
                 onChange={(e) => onChange({ summary: e.target.value })}
                 placeholder="이 비트에서 일어나는 일"
                 rows={2}
-                className="w-full text-xs px-2 py-1 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-blue-400"
+                className="w-full text-xs px-2 py-1 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-violet-400"
               />
               <div className="flex items-center gap-1.5">
                 <label className="text-xs text-gray-500 dark:text-gray-400">목표 분량</label>

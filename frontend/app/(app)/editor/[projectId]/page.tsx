@@ -420,7 +420,7 @@ export default function EditorPage() {
 
           <button
             onClick={toggleSplitView}
-            className={`${headerBtnClass} ${splitView ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400' : ''}`}
+            className={`${headerBtnClass} ${splitView ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400' : ''}`}
             title="분할 뷰 (인물/세계관 참조)"
           >
             <Columns size={18} />
@@ -428,7 +428,7 @@ export default function EditorPage() {
 
           <button
             onClick={toggleTypewriterMode}
-            className={`${headerBtnClass} ${typewriterMode ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400' : ''}`}
+            className={`${headerBtnClass} ${typewriterMode ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400' : ''}`}
             title="타이프라이터 모드"
           >
             <AlignCenter size={18} />

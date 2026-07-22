@@ -25,7 +25,7 @@ const newId = () =>
     : Math.random().toString(36).slice(2) + Date.now().toString(36);
 
 const SEV_CLS: Record<string, string> = {
-  info: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300',
+  info: 'bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300',
   warning: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300',
   error: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300',
 };
@@ -77,7 +77,7 @@ export default function StoryGuardianPanel({ projectId, chapterId }: StoryGuardi
 /* ================================================================= A. 계획 */
 const PLAN_STATUS: { value: PlanBeat['status']; label: string; cls: string }[] = [
   { value: 'planned', label: '계획', cls: 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300' },
-  { value: 'in_progress', label: '집필중', cls: 'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300' },
+  { value: 'in_progress', label: '집필중', cls: 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-300' },
   { value: 'written', label: '작성됨', cls: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300' },
   { value: 'done', label: '완료', cls: 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300' },
 ];
@@ -231,7 +231,7 @@ function PlanTab({ projectId }: { projectId: string }) {
 
       <button
         onClick={addBeat}
-        className="w-full px-3 py-2 text-sm bg-blue-100 dark:bg-blue-900/30 hover:bg-blue-200 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
+        className="w-full px-3 py-2 text-sm bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-900/50 text-violet-600 dark:text-violet-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
       >
         <Plus size={16} /> 비트 추가
       </button>
@@ -603,7 +603,7 @@ function ForeshadowTab({ projectId }: { projectId: string }) {
 
       <button
         onClick={add}
-        className="w-full px-3 py-2 text-sm bg-blue-100 dark:bg-blue-900/30 hover:bg-blue-200 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
+        className="w-full px-3 py-2 text-sm bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-900/50 text-violet-600 dark:text-violet-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
       >
         <Plus size={16} /> 복선 추가
       </button>

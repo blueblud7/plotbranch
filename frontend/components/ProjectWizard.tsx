@@ -318,8 +318,8 @@ JSON 형식으로만 반환 (다른 텍스트 없이):
   const chipClass = (active: boolean) =>
     `text-xs px-2.5 py-1 rounded-full border cursor-pointer transition select-none ${
       active
-        ? 'bg-blue-600 border-blue-600 text-white'
-        : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-blue-400'
+        ? 'bg-violet-600 border-violet-600 text-white'
+        : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-violet-400'
     }`;
 
   const aiBtn = (stepNum: number, label: string, onClick: () => void, disabled?: boolean) => (
@@ -358,10 +358,10 @@ JSON 형식으로만 반환 (다른 텍스트 없이):
               const active = step === s.id;
               return (
                 <div key={s.id} className="flex items-center gap-2 flex-1">
-                  <div className={`flex items-center gap-1.5 shrink-0 ${active ? 'text-blue-600 dark:text-blue-400' : done ? 'text-green-500' : 'text-gray-400 dark:text-gray-500'}`}>
+                  <div className={`flex items-center gap-1.5 shrink-0 ${active ? 'text-violet-600 dark:text-violet-400' : done ? 'text-green-500' : 'text-gray-400 dark:text-gray-500'}`}>
                     <div className={`w-6 h-6 rounded-full flex items-center justify-center border-2 text-xs font-bold transition ${
                       done ? 'bg-green-500 border-green-500 text-white' :
-                      active ? 'border-blue-600 dark:border-blue-400 text-blue-600 dark:text-blue-400' :
+                      active ? 'border-violet-600 dark:border-violet-400 text-violet-600 dark:text-violet-400' :
                       'border-gray-300 dark:border-gray-600'
                     }`}>
                       {done ? <Check size={12} /> : s.id}
@@ -392,7 +392,7 @@ JSON 형식으로만 반환 (다른 텍스트 없이):
                   value={data.title}
                   onChange={(e) => set('title', e.target.value)}
                   placeholder="예: 마법사의 귀환, 빙의한 악녀의 반전"
-                  className="w-full px-4 py-2.5 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400"
+                  className="w-full px-4 py-2.5 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 placeholder-gray-400"
                   autoFocus
                 />
               </div>
@@ -435,7 +435,7 @@ JSON 형식으로만 반환 (다른 텍스트 없이):
                 placeholder="예: 평범한 회사원 김지현은 어느 날 눈을 떠보니 자신이 즐겨 읽던 소설 속 악녀로 빙의해 있었다..."
                 rows={6}
                 disabled={generatingStep === 2}
-                className="w-full px-4 py-3 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400 leading-relaxed disabled:opacity-60"
+                className="w-full px-4 py-3 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-violet-500 placeholder-gray-400 leading-relaxed disabled:opacity-60"
               />
               <p className="text-xs text-gray-400 dark:text-gray-500">이 단계는 건너뛰어도 됩니다. 나중에 언제든지 수정할 수 있어요.</p>
             </>
@@ -467,7 +467,7 @@ JSON 형식으로만 반환 (다른 텍스트 없이):
                       value={data.heroName}
                       onChange={(e) => set('heroName', e.target.value)}
                       placeholder="예: 이재환, 세라피나"
-                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400"
+                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 placeholder-gray-400"
                     />
                   </div>
                   <div>
@@ -477,7 +477,7 @@ JSON 형식으로만 반환 (다른 텍스트 없이):
                       value={data.heroRole}
                       onChange={(e) => set('heroRole', e.target.value)}
                       placeholder="예: 주인공, 마법사, 황제"
-                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400"
+                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 placeholder-gray-400"
                     />
                   </div>
                 </div>
@@ -498,7 +498,7 @@ JSON 형식으로만 반환 (다른 텍스트 없이):
                     value={data.heroDesc}
                     onChange={(e) => set('heroDesc', e.target.value)}
                     placeholder="예: 전직 마법사이지만 모든 능력을 잃고 평민으로 살아가는 인물"
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400"
+                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 placeholder-gray-400"
                   />
                 </div>
               </div>
@@ -531,7 +531,7 @@ JSON 형식으로만 반환 (다른 텍스트 없이):
                     onChange={(e) => set('worldSetting', e.target.value)}
                     placeholder="예: 마법이 사라진 지 300년이 지난 중세 왕국..."
                     rows={4}
-                    className="w-full px-4 py-3 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400 leading-relaxed"
+                    className="w-full px-4 py-3 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-violet-500 placeholder-gray-400 leading-relaxed"
                   />
                 </div>
 
@@ -542,7 +542,7 @@ JSON 형식으로만 반환 (다른 텍스트 없이):
                     onChange={(e) => set('worldRules', e.target.value)}
                     placeholder="예: 마법을 사용하면 수명이 단축된다..."
                     rows={3}
-                    className="w-full px-4 py-3 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400 leading-relaxed"
+                    className="w-full px-4 py-3 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-violet-500 placeholder-gray-400 leading-relaxed"
                   />
                 </div>
               </div>
@@ -577,8 +577,8 @@ JSON 형식으로만 반환 (다른 텍스트 없이):
                         onClick={() => set('pov', p)}
                         className={`flex-1 py-2 text-sm rounded-xl border transition ${
                           data.pov === p
-                            ? 'bg-blue-600 border-blue-600 text-white'
-                            : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-blue-400'
+                            ? 'bg-violet-600 border-violet-600 text-white'
+                            : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-violet-400'
                         }`}
                       >
                         {p}
@@ -603,7 +603,7 @@ JSON 형식으로만 반환 (다른 텍스트 없이):
                     value={data.styleNote}
                     onChange={(e) => set('styleNote', e.target.value)}
                     placeholder="예: 대사보다 내면 묘사 중심, 문장은 간결하게"
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400"
+                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 placeholder-gray-400"
                   />
                 </div>
               </div>
@@ -653,7 +653,7 @@ JSON 형식으로만 반환 (다른 텍스트 없이):
               <button
                 onClick={() => setStep((s) => s + 1)}
                 disabled={!canGoNext || isGenerating}
-                className="flex items-center gap-1.5 px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-sm font-medium rounded-xl transition"
+                className="flex items-center gap-1.5 px-5 py-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-40 text-white text-sm font-medium rounded-xl transition"
               >
                 다음 <ChevronRight size={16} />
               </button>

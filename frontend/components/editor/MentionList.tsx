@@ -65,7 +65,7 @@ const MentionList = forwardRef<MentionListHandle, MentionListProps>(({ items, co
           key={item.id}
           className={`w-full flex flex-col items-start px-3 py-2 text-sm transition ${
             index === selectedIndex
-              ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
+              ? 'bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300'
               : 'text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50'
           }`}
           onClick={() => selectItem(index)}

@@ -69,7 +69,7 @@ export default function SceneMetaBar({ chapterId, initialMeta }: SceneMetaBarPro
           <span className="text-gray-400 dark:text-gray-500">씬 메타데이터 설정...</span>
         )}
         <span className="ml-auto flex items-center gap-1">
-          {isSaving && <span className="text-blue-400">저장 중</span>}
+          {isSaving && <span className="text-violet-400">저장 중</span>}
           {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
         </span>
       </button>
@@ -87,7 +87,7 @@ export default function SceneMetaBar({ chapterId, initialMeta }: SceneMetaBarPro
                   onClick={() => update('status', s.value)}
                   className={`text-xs px-2 py-1 rounded transition ${
                     meta.status === s.value
-                      ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-medium'
+                      ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 font-medium'
                       : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600'
                   }`}
                 >
@@ -103,7 +103,7 @@ export default function SceneMetaBar({ chapterId, initialMeta }: SceneMetaBarPro
             <select
               value={meta.tone || ''}
               onChange={(e) => update('tone', e.target.value)}
-              className="text-xs px-2 py-1 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-1 focus:ring-blue-400"
+              className="text-xs px-2 py-1 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-1 focus:ring-violet-400"
             >
               <option value="">선택...</option>
               {TONE_OPTIONS.map((t) => (
@@ -120,7 +120,7 @@ export default function SceneMetaBar({ chapterId, initialMeta }: SceneMetaBarPro
               value={meta.pov || ''}
               onChange={(e) => update('pov', e.target.value)}
               placeholder="예: 김민준"
-              className="text-xs px-2 py-1 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
+              className="text-xs px-2 py-1 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-violet-400"
             />
           </div>
 
@@ -132,7 +132,7 @@ export default function SceneMetaBar({ chapterId, initialMeta }: SceneMetaBarPro
               value={meta.location || ''}
               onChange={(e) => update('location', e.target.value)}
               placeholder="예: 왕궁 정원"
-              className="text-xs px-2 py-1 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
+              className="text-xs px-2 py-1 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-violet-400"
             />
           </div>
 
@@ -144,7 +144,7 @@ export default function SceneMetaBar({ chapterId, initialMeta }: SceneMetaBarPro
               value={meta.time_setting || ''}
               onChange={(e) => update('time_setting', e.target.value)}
               placeholder="예: 3일 후, 새벽"
-              className="text-xs px-2 py-1 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
+              className="text-xs px-2 py-1 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-violet-400"
             />
           </div>
         </div>

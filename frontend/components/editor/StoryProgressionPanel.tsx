@@ -35,7 +35,7 @@ function emotionColor(emotion: string): string {
   if (/행복|기쁨|즐거|설렘|희망|만족|신남|활기/.test(e))
     return 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800';
   if (/슬픔|비통|절망|괴로|눈물|상실|우울/.test(e))
-    return 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800';
+    return 'bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800';
   if (/분노|화남|격분|적대|증오|짜증/.test(e))
     return 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800';
   if (/두려|불안|긴장|공포|초조|걱정/.test(e))
@@ -87,8 +87,8 @@ function CharacterTimeline({ digests }: { digests: Digest[] }) {
             onClick={() => setSelectedChar(selectedChar === name ? null : name)}
             className={`text-[11px] px-2 py-0.5 rounded-full border transition ${
               selectedChar === name
-                ? 'bg-blue-600 text-white border-blue-600'
-                : 'border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-blue-400'
+                ? 'bg-violet-600 text-white border-violet-600'
+                : 'border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-violet-400'
             }`}
           >
             {name}
@@ -127,7 +127,7 @@ function CharacterTimeline({ digests }: { digests: Digest[] }) {
                 {/* Character name */}
                 <td className="pr-3 py-1 align-top">
                   <div className="flex items-center gap-1">
-                    <div className="w-5 h-5 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-white text-[9px] font-bold shrink-0">
+                    <div className="w-5 h-5 rounded-full bg-gradient-to-br from-violet-400 to-purple-500 flex items-center justify-center text-white text-[9px] font-bold shrink-0">
                       {charName[0]}
                     </div>
                     <span className="text-[11px] font-medium text-gray-700 dark:text-gray-200 whitespace-nowrap">
@@ -144,7 +144,7 @@ function CharacterTimeline({ digests }: { digests: Digest[] }) {
                       {entry ? (
                         <div
                           className={`rounded-lg border p-1.5 text-[10px] leading-tight ${emotionColor(entry.emotion)} ${
-                            entry.development ? 'ring-1 ring-indigo-400 dark:ring-indigo-500' : ''
+                            entry.development ? 'ring-1 ring-violet-400 dark:ring-violet-500' : ''
                           }`}
                         >
                           <p className="font-semibold mb-0.5 truncate" title={entry.emotion}>
@@ -154,7 +154,7 @@ function CharacterTimeline({ digests }: { digests: Digest[] }) {
                             {entry.actions}
                           </p>
                           {entry.development && (
-                            <p className="mt-1 text-indigo-700 dark:text-indigo-300 font-medium text-[9px] line-clamp-1" title={entry.development}>
+                            <p className="mt-1 text-violet-700 dark:text-violet-300 font-medium text-[9px] line-clamp-1" title={entry.development}>
                               ▸ {entry.development}
                             </p>
                           )}
@@ -177,7 +177,7 @@ function CharacterTimeline({ digests }: { digests: Digest[] }) {
       <div className="mt-4 flex flex-wrap gap-2">
         {[
           { label: '긍정', color: 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300' },
-          { label: '슬픔', color: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300' },
+          { label: '슬픔', color: 'bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300' },
           { label: '분노', color: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300' },
           { label: '불안', color: 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-300' },
           { label: '결의', color: 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300' },
@@ -332,7 +332,7 @@ export default function StoryProgressionPanel({ projectId, chapterId }: StoryPro
         <button
           onClick={generateDigest}
           disabled={isGeneratingDigest || !chapterId}
-          className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white text-xs rounded-lg transition font-medium"
+          className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 disabled:opacity-40 text-white text-xs rounded-lg transition font-medium"
         >
           {isGeneratingDigest ? <RotateCcw size={12} className="animate-spin" /> : <Sparkles size={12} />}
           {isGeneratingDigest ? '생성 중...' : '현재 챕터 다이제스트'}
@@ -386,7 +386,7 @@ export default function StoryProgressionPanel({ projectId, chapterId }: StoryPro
 
                     {d.characters?.length > 0 && (
                       <div>
-                        <p className="font-semibold text-blue-500 dark:text-blue-400 flex items-center gap-1 mb-1">
+                        <p className="font-semibold text-violet-500 dark:text-violet-400 flex items-center gap-1 mb-1">
                           <User size={11} /> 캐릭터
                         </p>
                         <div className="space-y-1.5 ml-1">
@@ -396,7 +396,7 @@ export default function StoryProgressionPanel({ projectId, chapterId }: StoryPro
                               <span className="text-gray-400 dark:text-gray-500"> · {c.emotion}</span>
                               <p className="text-gray-600 dark:text-gray-400">{c.actions}</p>
                               {c.development && (
-                                <p className="text-indigo-600 dark:text-indigo-400 italic">▸ {c.development}</p>
+                                <p className="text-violet-600 dark:text-violet-400 italic">▸ {c.development}</p>
                               )}
                             </div>
                           ))}
@@ -428,8 +428,8 @@ export default function StoryProgressionPanel({ projectId, chapterId }: StoryPro
                 onClick={() => setArcFocus(val)}
                 className={`flex-1 text-xs py-1 rounded border transition ${
                   arcFocus === val
-                    ? 'bg-indigo-600 border-indigo-600 text-white'
-                    : 'border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-indigo-400'
+                    ? 'bg-violet-600 border-violet-600 text-white'
+                    : 'border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-violet-400'
                 }`}
               >
                 {label}
@@ -457,7 +457,7 @@ export default function StoryProgressionPanel({ projectId, chapterId }: StoryPro
           {(isGeneratingArc || arcText) && (
             <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 max-h-64 overflow-y-auto">
               {isGeneratingArc && !arcText && (
-                <p className="text-xs text-indigo-400 animate-pulse">분석 중...</p>
+                <p className="text-xs text-violet-400 animate-pulse">분석 중...</p>
               )}
               <pre className="text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap leading-relaxed font-sans">{arcText}</pre>
             </div>

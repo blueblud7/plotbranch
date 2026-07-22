@@ -7,42 +7,48 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
 // ─── Quick actions ───────────────────────────────────────────────────────────
 
+// 통일된 카드 스타일 — 색상 대신 이모지로 구분, 뉴트럴 서피스 + violet 호버
+const CARD_NEUTRAL =
+  'bg-gray-50 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300 ' +
+  'hover:bg-violet-50 dark:hover:bg-violet-900/20 hover:text-violet-700 dark:hover:text-violet-300 ' +
+  'border-gray-200 dark:border-gray-700 hover:border-violet-300 dark:hover:border-violet-700';
+
 const QUICK_ACTIONS = [
   {
     id: 'continue', emoji: '▶', label: '이어쓰기',
     message: '현재 내용에 이어서 자연스럽게 다음 내용을 써줘. 기존 문체와 분위기를 유지해.',
     action: 'continue',
-    color: 'bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-300',
+    color: 'bg-violet-600 hover:bg-violet-700 text-white',
   },
   {
     id: 'dialogue', emoji: '💬', label: '대화 장면',
     message: '현재 상황에서 자연스러운 캐릭터 대화 장면을 추가해줘.',
     action: 'dialogue',
-    color: 'bg-green-50 dark:bg-green-900/20 hover:bg-green-100 dark:hover:bg-green-900/40 text-green-700 dark:text-green-300',
+    color: CARD_NEUTRAL,
   },
   {
     id: 'scene_desc', emoji: '🌿', label: '배경 묘사',
     message: '현재 장면의 배경, 공간, 분위기를 감각적으로 묘사해줘.',
     action: 'scene_description',
-    color: 'bg-emerald-50 dark:bg-emerald-900/20 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300',
+    color: CARD_NEUTRAL,
   },
   {
     id: 'tension', emoji: '⚡', label: '갈등 고조',
     message: '현재 장면의 긴장감과 갈등을 고조시키는 내용을 이어써줘. 캐릭터의 충돌이나 위기감을 높여줘.',
     action: 'tension',
-    color: 'bg-orange-50 dark:bg-orange-900/20 hover:bg-orange-100 dark:hover:bg-orange-900/40 text-orange-700 dark:text-orange-300',
+    color: CARD_NEUTRAL,
   },
   {
     id: 'transition', emoji: '🔄', label: '장면 전환',
     message: '현재 장면을 마무리하고 다음 장면으로 자연스럽게 전환하는 내용을 써줘.',
     action: 'transition',
-    color: 'bg-purple-50 dark:bg-purple-900/20 hover:bg-purple-100 dark:hover:bg-purple-900/40 text-purple-700 dark:text-purple-300',
+    color: CARD_NEUTRAL,
   },
   {
     id: 'inner', emoji: '💭', label: '내면 독백',
     message: '주인공의 내면 심리와 감정, 생각을 깊이 있게 묘사해줘.',
     action: 'inner_monologue',
-    color: 'bg-pink-50 dark:bg-pink-900/20 hover:bg-pink-100 dark:hover:bg-pink-900/40 text-pink-700 dark:text-pink-300',
+    color: CARD_NEUTRAL,
   },
 ];
 
@@ -197,8 +203,8 @@ ${povLine}
   const moodChipClass = (m: string) =>
     `text-xs px-2.5 py-1 rounded-full border cursor-pointer transition select-none ${
       selectedMoods.includes(m)
-        ? 'bg-indigo-600 border-indigo-600 text-white'
-        : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-indigo-400'
+        ? 'bg-violet-600 border-violet-600 text-white'
+        : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-violet-400'
     }`;
 
   return (
@@ -223,7 +229,7 @@ ${povLine}
             </p>
 
             {/* 이어쓰기 + 분량 선택 */}
-            <div className="rounded-xl border border-blue-200 dark:border-blue-800 overflow-hidden">
+            <div className="rounded-xl border border-violet-200 dark:border-violet-800 overflow-hidden">
               <button
                 onClick={() => runQuickAction(QUICK_ACTIONS[0])}
                 disabled={isStreaming}
@@ -232,7 +238,7 @@ ${povLine}
                 <span className="text-base leading-none">{QUICK_ACTIONS[0].emoji}</span>
                 <span className="text-xs font-semibold">{QUICK_ACTIONS[0].label}</span>
               </button>
-              <div className="flex items-center gap-1.5 px-2 py-1.5 bg-white dark:bg-gray-900 border-t border-blue-100 dark:border-blue-900">
+              <div className="flex items-center gap-1.5 px-2 py-1.5 bg-white dark:bg-gray-900 border-t border-violet-100 dark:border-violet-900">
                 <span className="text-xs text-gray-400 dark:text-gray-500 shrink-0">분량</span>
                 {(['short', 'medium', 'long'] as const).map((l) => (
                   <button
@@ -240,8 +246,8 @@ ${povLine}
                     onClick={() => setContinueLength(l)}
                     className={`flex-1 py-0.5 text-xs rounded border transition ${
                       continueLength === l
-                        ? 'bg-blue-600 border-blue-600 text-white font-semibold'
-                        : 'border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-blue-400'
+                        ? 'bg-violet-600 border-violet-600 text-white font-semibold'
+                        : 'border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-violet-400'
                     }`}
                   >
                     {l === 'short' ? '짧게' : l === 'medium' ? '보통' : '길게'}
@@ -257,7 +263,7 @@ ${povLine}
                   key={act.id}
                   onClick={() => runQuickAction(act)}
                   disabled={isStreaming}
-                  className={`flex flex-col items-start gap-0.5 px-3 py-2.5 rounded-xl text-left transition border border-transparent disabled:opacity-40 disabled:cursor-not-allowed ${act.color}`}
+                  className={`flex flex-col items-start gap-0.5 px-3 py-2.5 rounded-xl text-left transition border disabled:opacity-40 disabled:cursor-not-allowed ${act.color}`}
                 >
                   <span className="text-base leading-none">{act.emoji}</span>
                   <span className="text-xs font-semibold mt-1">{act.label}</span>
@@ -283,7 +289,7 @@ ${povLine}
                   </div>
                   <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-3 text-sm text-gray-800 dark:text-gray-200 leading-relaxed whitespace-pre-wrap max-h-64 overflow-y-auto">
                     {preview}
-                    {isStreaming && <span className="inline-block w-1.5 h-4 bg-blue-500 ml-0.5 animate-pulse rounded-sm" />}
+                    {isStreaming && <span className="inline-block w-1.5 h-4 bg-violet-500 ml-0.5 animate-pulse rounded-sm" />}
                   </div>
                 </div>
 
@@ -291,7 +297,7 @@ ${povLine}
                   <div className="flex gap-2">
                     <button
                       onClick={() => onInsert(preview)}
-                      className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition"
+                      className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-lg transition"
                     >
                       <PlusCircle size={13} />
                       챕터에 삽입
@@ -327,7 +333,7 @@ ${povLine}
                 onChange={(e) => setSceneSummary(e.target.value)}
                 placeholder="예: 주인공이 적의 저택에 잠입하다 경비와 마주친다."
                 rows={3}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400"
+                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-violet-500 placeholder-gray-400"
               />
             </div>
 
@@ -362,7 +368,7 @@ ${povLine}
                 value={scenePov}
                 onChange={(e) => setScenePov(e.target.value)}
                 placeholder="예: 주인공 이재환, 적 캐릭터 레이븐"
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400"
+                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 placeholder-gray-400"
               />
             </div>
 
@@ -370,7 +376,7 @@ ${povLine}
             <button
               onClick={runSceneBuilder}
               disabled={!sceneSummary.trim() || isStreaming}
-              className="w-full flex items-center justify-center gap-2 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-xl transition"
+              className="w-full flex items-center justify-center gap-2 py-2.5 bg-violet-600 hover:bg-violet-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-xl transition"
             >
               {isStreaming
                 ? <><Loader2 size={14} className="animate-spin" /> 씬 작성 중...</>
@@ -386,14 +392,14 @@ ${povLine}
                 </div>
                 <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-3 text-sm text-gray-800 dark:text-gray-200 leading-relaxed whitespace-pre-wrap max-h-72 overflow-y-auto">
                   {preview}
-                  {isStreaming && <span className="inline-block w-1.5 h-4 bg-indigo-500 ml-0.5 animate-pulse rounded-sm" />}
+                  {isStreaming && <span className="inline-block w-1.5 h-4 bg-violet-500 ml-0.5 animate-pulse rounded-sm" />}
                 </div>
 
                 {!isStreaming && (
                   <div className="flex gap-2">
                     <button
                       onClick={() => onInsert(preview)}
-                      className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition"
+                      className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-lg transition"
                     >
                       <PlusCircle size={13} />
                       챕터에 추가
