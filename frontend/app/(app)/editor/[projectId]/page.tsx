@@ -400,24 +400,15 @@ export default function EditorPage() {
           <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{currentBranch?.name || '브랜치 선택'}</p>
         </div>
 
-        {/* Center controls */}
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => setIsSearchOpen(true)}
-            className={headerBtnClass}
-            title="검색 (Cmd+K)"
-          >
+        {/* Center controls — 3 grouped clusters with dividers */}
+        <div className="flex items-center gap-0.5">
+          {/* 탐색 · 참조 */}
+          <button onClick={() => setIsSearchOpen(true)} className={headerBtnClass} title="검색 (Cmd+K)">
             <Search size={18} />
           </button>
-
-          <button
-            onClick={() => setIsPreviewOpen(true)}
-            className={headerBtnClass}
-            title="플랫폼 미리보기"
-          >
+          <button onClick={() => setIsPreviewOpen(true)} className={headerBtnClass} title="플랫폼 미리보기">
             <Smartphone size={18} />
           </button>
-
           <button
             onClick={toggleSplitView}
             className={`${headerBtnClass} ${splitView ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400' : ''}`}
@@ -426,6 +417,9 @@ export default function EditorPage() {
             <Columns size={18} />
           </button>
 
+          <div className="w-px h-5 bg-gray-200 dark:bg-gray-700 mx-1.5" />
+
+          {/* 집필 환경 */}
           <button
             onClick={toggleTypewriterMode}
             className={`${headerBtnClass} ${typewriterMode ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400' : ''}`}
@@ -433,30 +427,29 @@ export default function EditorPage() {
           >
             <AlignCenter size={18} />
           </button>
-
           <button
             onClick={toggleFocusTimer}
-            className={`${headerBtnClass} ${showFocusTimer ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-600 dark:text-orange-400' : ''}`}
+            className={`${headerBtnClass} ${showFocusTimer ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400' : ''}`}
             title="집중 타이머"
           >
             <Timer size={18} />
           </button>
-
           <button
             onClick={() => setFontFamily(fontFamily === 'sans' ? 'serif' : 'sans')}
             className={headerBtnClass}
             title={`폰트: ${fontFamily === 'sans' ? '산세리프' : '세리프'}`}
           >
             <Type size={18} />
-            <span className="text-[10px] ml-0.5">{fontFamily === 'sans' ? 'A' : 'A'}</span>
           </button>
-
-          <button onClick={toggleDarkMode} className={headerBtnClass} title="다크모드 토글">
-            {darkMode ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-
           <button onClick={toggleFocusMode} className={headerBtnClass} title="집중 모드 (Ctrl+Shift+F)">
             {focusMode ? <Minimize size={18} /> : <Maximize size={18} />}
+          </button>
+
+          <div className="w-px h-5 bg-gray-200 dark:bg-gray-700 mx-1.5" />
+
+          {/* 테마 */}
+          <button onClick={toggleDarkMode} className={headerBtnClass} title="다크모드 토글">
+            {darkMode ? <Sun size={18} /> : <Moon size={18} />}
           </button>
         </div>
 
