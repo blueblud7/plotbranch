@@ -472,54 +472,77 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
     return date.toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   };
 
-  const tabClass = (tab: string) =>
-    `flex-1 py-2.5 px-2 text-xs font-medium border-b-2 transition ${
-      activeTab === tab
-        ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
-        : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
-    }`;
+  // 10개 탭을 4개 그룹으로 재조직 (집필 / 일관성 / 구조 / 도구)
+  const AI_GROUPS = [
+    { key: 'write', label: '집필', icon: Wand2, tabs: [
+      { id: 'write', label: '쓰기', icon: Wand2 },
+      { id: 'chat', label: '채팅', icon: MessageSquare },
+    ] },
+    { key: 'consistency', label: '일관성', icon: Shield, tabs: [
+      { id: 'guardian', label: '가디언', icon: Shield },
+      { id: 'lorebook', label: '설정집', icon: BookMarked },
+      { id: 'ai', label: '검사', icon: Zap },
+    ] },
+    { key: 'structure', label: '구조', icon: ListTree, tabs: [
+      { id: 'outline', label: '비트', icon: ListTree },
+      { id: 'progression', label: '추적', icon: TrendingUp },
+    ] },
+    { key: 'more', label: '도구', icon: Wrench, tabs: [
+      { id: 'tools', label: '생성', icon: Wrench },
+      { id: 'history', label: '기록', icon: BookOpen },
+      { id: 'settings', label: '설정', icon: Info },
+    ] },
+  ] as const;
+  const activeGroup = AI_GROUPS.find((g) => g.tabs.some((t) => t.id === activeTab)) || AI_GROUPS[0];
 
   return (
     <div className="w-80 bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden">
-      {/* Tabs */}
-      <div className="flex border-b border-gray-200 dark:border-gray-700">
-        <button onClick={() => setActiveTab('write')} className={tabClass('write')}>
-          ✍ 쓰기
-        </button>
-        <button onClick={() => setActiveTab('chat')} className={tabClass('chat')}>
-          <MessageSquare size={12} className="inline mr-0.5" />
-          채팅
-        </button>
-        <button onClick={() => setActiveTab('outline')} className={tabClass('outline')}>
-          <ListTree size={12} className="inline mr-0.5" />
-          구조
-        </button>
-        <button onClick={() => setActiveTab('guardian')} className={tabClass('guardian')}>
-          <Shield size={12} className="inline mr-0.5" />
-          가디언
-        </button>
-        <button onClick={() => setActiveTab('lorebook')} className={tabClass('lorebook')}>
-          <BookMarked size={12} className="inline mr-0.5" />
-          설정집
-        </button>
-        <button onClick={() => setActiveTab('tools')} className={tabClass('tools')}>
-          <Wrench size={12} className="inline mr-0.5" />
-          도구
-        </button>
-        <button onClick={() => setActiveTab('ai')} className={tabClass('ai')}>
-          <Zap size={12} className="inline mr-0.5" />
-          검사
-        </button>
-        <button onClick={() => setActiveTab('settings')} className={tabClass('settings')}>
-          설정
-        </button>
-        <button onClick={() => setActiveTab('history')} className={tabClass('history')}>
-          기록
-        </button>
-        <button onClick={() => setActiveTab('progression')} className={tabClass('progression')}>
-          <TrendingUp size={12} className="inline mr-0.5" />
-          추적
-        </button>
+      {/* Grouped 2-tier navigation (10 tabs → 4 groups) */}
+      <div className="border-b border-gray-200 dark:border-gray-700">
+        {/* Primary: 4 groups */}
+        <div className="flex gap-1 p-1.5">
+          {AI_GROUPS.map((g) => {
+            const Icon = g.icon;
+            const isActive = g.key === activeGroup.key;
+            return (
+              <button
+                key={g.key}
+                onClick={() => { if (!g.tabs.some((t) => t.id === activeTab)) setActiveTab(g.tabs[0].id); }}
+                className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium transition ${
+                  isActive
+                    ? 'bg-violet-600 text-white shadow-sm'
+                    : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
+                }`}
+              >
+                <Icon size={13} />
+                {g.label}
+              </button>
+            );
+          })}
+        </div>
+        {/* Secondary: sub-tabs of active group */}
+        {activeGroup.tabs.length > 1 && (
+          <div className="flex gap-1 px-2 pb-1.5">
+            {activeGroup.tabs.map((t) => {
+              const Icon = t.icon;
+              const isActive = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => setActiveTab(t.id)}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs transition ${
+                    isActive
+                      ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 font-medium'
+                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
+                  }`}
+                >
+                  <Icon size={12} />
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Content */}
