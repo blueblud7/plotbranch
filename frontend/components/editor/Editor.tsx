@@ -104,7 +104,7 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
     editorProps: {
       attributes: {
         class:
-          'prose prose-base max-w-none focus:outline-none px-8 py-6 text-gray-900 dark:text-gray-100',
+          'prose prose-lg max-w-[42rem] mx-auto focus:outline-none px-8 py-12 text-gray-900 dark:text-gray-100',
       },
     },
     onUpdate: ({ editor }) => {

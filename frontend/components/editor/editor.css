@@ -21,10 +21,19 @@
 
 .ProseMirror {
   outline: none;
+  /* 집필 몰입을 위한 편안한 본문 리듬 */
+  line-height: 1.9;
+  letter-spacing: -0.003em;
+  word-break: keep-all;      /* 한국어 어절 단위 줄바꿈 */
+  overflow-wrap: break-word;
+}
+
+.ProseMirror p {
+  line-height: 1.9;
 }
 
 .ProseMirror > * + * {
-  margin-top: 0.75em;
+  margin-top: 1em;
 }
 
 .ProseMirror ul,
