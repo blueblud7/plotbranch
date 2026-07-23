@@ -89,7 +89,7 @@ export default function LorebookPanel({ projectId, chapterContent = '' }: Lorebo
   return (
     <div className="p-4 space-y-3">
       <div className="flex items-start gap-2">
-        <BookMarked size={16} className="text-violet-500 mt-0.5 shrink-0" />
+        <BookMarked size={16} className="text-accent-500 mt-0.5 shrink-0" />
         <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
           씬에 <b>등장하는 항목만</b> AI에 주입해 일관성↑·토큰↓. <Pin size={11} className="inline" /> 고정은 항상 주입,
           나머지는 <b>키워드</b>가 본문에 나올 때만 주입됩니다.
@@ -100,8 +100,8 @@ export default function LorebookPanel({ projectId, chapterContent = '' }: Lorebo
       </p>
 
       {/* 트리거 테스트 */}
-      <div className="border border-violet-200 dark:border-violet-800 rounded-lg p-2.5 bg-violet-50/40 dark:bg-violet-900/10 space-y-2">
-        <div className="flex items-center gap-1.5 text-xs font-medium text-violet-700 dark:text-violet-300">
+      <div className="border border-accent-200 dark:border-accent-800 rounded-lg p-2.5 bg-accent-50/40 dark:bg-accent-900/10 space-y-2">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-accent-700 dark:text-accent-300">
           <FlaskConical size={13} /> 트리거 테스트
         </div>
         <textarea
@@ -109,12 +109,12 @@ export default function LorebookPanel({ projectId, chapterContent = '' }: Lorebo
           onChange={(e) => setTestText(e.target.value)}
           placeholder="지문/대사를 붙여넣고 어떤 설정이 주입되는지 확인"
           rows={2}
-          className="w-full text-xs px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-violet-400"
+          className="w-full text-xs px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-accent-400"
         />
         <div className="flex gap-1.5">
           <button
             onClick={() => runTest(testText)} disabled={isTesting}
-            className="flex-1 px-2 py-1.5 text-xs bg-violet-600 hover:bg-violet-700 disabled:bg-gray-400 text-white rounded flex items-center justify-center gap-1.5"
+            className="flex-1 px-2 py-1.5 text-xs bg-accent-600 hover:bg-accent-700 disabled:bg-gray-400 text-white rounded flex items-center justify-center gap-1.5"
           >
             {isTesting ? <Loader2 size={12} className="animate-spin" /> : <FlaskConical size={12} />} 테스트
           </button>
@@ -189,7 +189,7 @@ function LoreCard({
   return (
     <div className={`border rounded-lg p-2 bg-white dark:bg-gray-800/50 ${entry.enabled ? 'border-gray-200 dark:border-gray-700' : 'border-gray-100 dark:border-gray-800 opacity-50'}`}>
       <div className="flex items-center gap-1.5">
-        {isChar ? <User size={13} className="text-violet-500 shrink-0" /> : <Globe size={13} className="text-emerald-500 shrink-0" />}
+        {isChar ? <User size={13} className="text-accent-500 shrink-0" /> : <Globe size={13} className="text-emerald-500 shrink-0" />}
         <span className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{entry.name}</span>
         {entry.role && <span className="text-[11px] text-gray-400 shrink-0">{entry.role}</span>}
 
@@ -197,7 +197,7 @@ function LoreCard({
           <button
             onClick={() => onUpdate(entry.id, { always_on: !entry.always_on }, { always: true })}
             title={entry.always_on ? '항상 주입 (해제하려면 클릭)' : '키워드 있을 때만 (고정하려면 클릭)'}
-            className={`p-1 rounded ${entry.always_on ? 'text-violet-600 dark:text-violet-400 bg-violet-100 dark:bg-violet-900/40' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}
+            className={`p-1 rounded ${entry.always_on ? 'text-accent-600 dark:text-accent-400 bg-accent-100 dark:bg-accent-900/40' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}
           >
             {entry.always_on ? <Pin size={13} /> : <PinOff size={13} />}
           </button>
@@ -220,7 +220,7 @@ function LoreCard({
             onBlur={commitKw}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.currentTarget.blur(); } }}
             placeholder="쉼표로 구분 (예: 이현, 검성)"
-            className="flex-1 text-[11px] px-1.5 py-0.5 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-violet-400"
+            className="flex-1 text-[11px] px-1.5 py-0.5 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-accent-400"
           />
           {entry.using_default_kw && <span className="text-[9px] text-gray-400 shrink-0">기본</span>}
         </div>

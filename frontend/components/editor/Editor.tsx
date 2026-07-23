@@ -337,7 +337,7 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
       {/* Typewriter mode indicator */}
       {typewriterMode && (
         <div className="absolute top-12 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
-          <div className="px-2 py-0.5 bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 text-[10px] rounded-full">
+          <div className="px-2 py-0.5 bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-400 text-[10px] rounded-full">
             타이프라이터 모드
           </div>
         </div>
@@ -351,7 +351,7 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
         {/* Typewriter center line indicator */}
         {typewriterMode && (
           <div
-            className="absolute left-0 right-0 pointer-events-none border-t border-violet-200 dark:border-violet-900/60 opacity-40"
+            className="absolute left-0 right-0 pointer-events-none border-t border-accent-200 dark:border-accent-900/60 opacity-40"
             style={{ top: '50%' }}
           />
         )}
@@ -364,7 +364,7 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
           >
             <button
               onMouseDown={(e) => { e.preventDefault(); handlePolishAction('polish'); }}
-              className="text-xs text-white hover:text-violet-300 px-2 py-1 rounded transition whitespace-nowrap"
+              className="text-xs text-white hover:text-accent-300 px-2 py-1 rounded transition whitespace-nowrap"
             >
               ✨ 다듬기
             </button>
@@ -404,7 +404,7 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
         <div className="flex gap-4 items-center">
           <button
             onClick={() => useEditorStore.getState().setCharCountMode(charCountMode === 'without_spaces' ? 'with_spaces' : 'without_spaces')}
-            className="tabular-nums hover:text-violet-600 dark:hover:text-violet-400 transition text-left"
+            className="tabular-nums hover:text-accent-600 dark:hover:text-accent-400 transition text-left"
             title={`클릭하여 ${charCountMode === 'without_spaces' ? '공백 포함' : '공백 제외'} 전환`}
           >
             {charCount.toLocaleString()}자 / {charGoal.toLocaleString()}자{' '}
@@ -415,7 +415,7 @@ export default function Editor({ chapter, onSave, isLoading, projectId, onSelect
           </span>
         </div>
         <div className="flex gap-4 items-center">
-          {isSaving && <span className="text-violet-600 dark:text-violet-400">저장 중...</span>}
+          {isSaving && <span className="text-accent-600 dark:text-accent-400">저장 중...</span>}
           {lastSaved && !isSaving && (
             <span className="text-xs text-gray-500 dark:text-gray-500">
               마지막 저장: {lastSaved.toLocaleTimeString()}

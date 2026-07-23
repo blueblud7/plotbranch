@@ -207,7 +207,7 @@ export default function BranchPanel({
           onClick={() => onSelectChapter(chapter.id)}
           className={`flex-1 text-left px-2 py-1 text-sm rounded transition ${
             currentChapter?.id === chapter.id
-              ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 font-medium'
+              ? 'bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-400 font-medium'
               : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
           }`}
         >
@@ -262,7 +262,7 @@ export default function BranchPanel({
         </div>
         <button
           onClick={handleCreateBranch}
-          className="w-full px-3 py-2 text-sm bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition"
+          className="w-full px-3 py-2 text-sm bg-accent-600 hover:bg-accent-700 text-white rounded-lg transition"
         >
           + 신규 브랜치
         </button>
@@ -287,8 +287,8 @@ export default function BranchPanel({
 
             {/* Summary */}
             <div className="grid grid-cols-3 gap-3">
-              <div className="bg-violet-50 dark:bg-violet-900/20 rounded-lg p-3 text-center">
-                <p className="text-2xl font-bold text-violet-600 dark:text-violet-400">{stats.total_word_count.toLocaleString()}</p>
+              <div className="bg-accent-50 dark:bg-accent-900/20 rounded-lg p-3 text-center">
+                <p className="text-2xl font-bold text-accent-600 dark:text-accent-400">{stats.total_word_count.toLocaleString()}</p>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">총 단어수</p>
               </div>
               <div className="bg-purple-50 dark:bg-purple-900/20 rounded-lg p-3 text-center">
@@ -345,7 +345,7 @@ export default function BranchPanel({
           onClick={() => switchTab('list')}
           className={`flex-1 py-2 text-xs font-medium transition ${
             activeTab === 'list'
-              ? 'border-b-2 border-violet-500 text-violet-600 dark:text-violet-400'
+              ? 'border-b-2 border-accent-500 text-accent-600 dark:text-accent-400'
               : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
           }`}
         >
@@ -355,7 +355,7 @@ export default function BranchPanel({
           onClick={() => switchTab('graph')}
           className={`flex-1 py-2 text-xs font-medium transition ${
             activeTab === 'graph'
-              ? 'border-b-2 border-violet-500 text-violet-600 dark:text-violet-400'
+              ? 'border-b-2 border-accent-500 text-accent-600 dark:text-accent-400'
               : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
           }`}
         >
@@ -365,7 +365,7 @@ export default function BranchPanel({
           onClick={() => switchTab('world')}
           className={`flex-1 py-2 text-xs font-medium transition ${
             activeTab === 'world'
-              ? 'border-b-2 border-violet-500 text-violet-600 dark:text-violet-400'
+              ? 'border-b-2 border-accent-500 text-accent-600 dark:text-accent-400'
               : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
           }`}
         >
@@ -460,7 +460,7 @@ export default function BranchPanel({
                         <div className="flex gap-2 pt-1">
                           <button
                             onClick={() => handleCreateChapter(branch.id)}
-                            className="flex-1 text-left px-2 py-1 text-xs text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 flex items-center gap-1 transition"
+                            className="flex-1 text-left px-2 py-1 text-xs text-gray-500 dark:text-gray-400 hover:text-accent-600 dark:hover:text-accent-400 flex items-center gap-1 transition"
                           >
                             <Plus size={12} /> 챕터
                           </button>

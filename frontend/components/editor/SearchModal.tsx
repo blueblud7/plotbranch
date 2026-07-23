@@ -42,7 +42,7 @@ function highlightText(text: string, query: string): React.ReactNode {
     <>
       {parts.map((part, i) =>
         part.toLowerCase() === query.toLowerCase() ? (
-          <strong key={i} className="font-bold text-violet-600 dark:text-violet-400">
+          <strong key={i} className="font-bold text-accent-600 dark:text-accent-400">
             {part}
           </strong>
         ) : (
@@ -185,7 +185,7 @@ export default function SearchModal({
                 key={item.id}
                 className={`w-full flex items-start gap-3 px-4 py-3 text-left transition ${
                   isActive
-                    ? 'bg-violet-50 dark:bg-violet-900/30'
+                    ? 'bg-accent-50 dark:bg-accent-900/30'
                     : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'
                 }`}
                 onMouseEnter={() => setActiveIndex(idx)}
@@ -194,7 +194,7 @@ export default function SearchModal({
                 <Icon
                   size={16}
                   className={`mt-0.5 shrink-0 ${
-                    isActive ? 'text-violet-500' : 'text-gray-400 dark:text-gray-500'
+                    isActive ? 'text-accent-500' : 'text-gray-400 dark:text-gray-500'
                   }`}
                 />
                 <div className="flex-1 min-w-0">

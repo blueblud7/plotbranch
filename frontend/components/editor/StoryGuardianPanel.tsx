@@ -25,7 +25,7 @@ const newId = () =>
     : Math.random().toString(36).slice(2) + Date.now().toString(36);
 
 const SEV_CLS: Record<string, string> = {
-  info: 'bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300',
+  info: 'bg-accent-100 dark:bg-accent-900/40 text-accent-700 dark:text-accent-300',
   warning: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300',
   error: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300',
 };
@@ -53,7 +53,7 @@ export default function StoryGuardianPanel({ projectId, chapterId }: StoryGuardi
               onClick={() => setTab(t.key)}
               className={`flex-1 py-2 text-xs font-medium flex items-center justify-center gap-1 transition border-b-2 ${
                 active
-                  ? 'border-violet-500 text-violet-600 dark:text-violet-400'
+                  ? 'border-accent-500 text-accent-600 dark:text-accent-400'
                   : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >
@@ -77,7 +77,7 @@ export default function StoryGuardianPanel({ projectId, chapterId }: StoryGuardi
 /* ================================================================= A. 계획 */
 const PLAN_STATUS: { value: PlanBeat['status']; label: string; cls: string }[] = [
   { value: 'planned', label: '계획', cls: 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300' },
-  { value: 'in_progress', label: '집필중', cls: 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-300' },
+  { value: 'in_progress', label: '집필중', cls: 'bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-300' },
   { value: 'written', label: '작성됨', cls: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300' },
   { value: 'done', label: '완료', cls: 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300' },
 ];
@@ -169,12 +169,12 @@ function PlanTab({ projectId }: { projectId: string }) {
       {!showGen ? (
         <button
           onClick={() => setShowGen(true)}
-          className="w-full px-3 py-2 text-sm bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-900/50 text-violet-700 dark:text-violet-300 rounded-lg transition font-medium flex items-center justify-center gap-2"
+          className="w-full px-3 py-2 text-sm bg-accent-100 dark:bg-accent-900/30 hover:bg-accent-200 dark:hover:bg-accent-900/50 text-accent-700 dark:text-accent-300 rounded-lg transition font-medium flex items-center justify-center gap-2"
         >
           <Sparkles size={15} /> AI로 줄거리 뼈대 생성
         </button>
       ) : (
-        <div className="border border-violet-200 dark:border-violet-800 rounded-lg p-3 space-y-2 bg-violet-50/50 dark:bg-violet-900/10">
+        <div className="border border-accent-200 dark:border-accent-800 rounded-lg p-3 space-y-2 bg-accent-50/50 dark:bg-accent-900/10">
           <div className="flex items-center gap-2">
             <label className="text-xs text-gray-600 dark:text-gray-400">비트 수</label>
             <input
@@ -187,18 +187,18 @@ function PlanTab({ projectId }: { projectId: string }) {
             value={gen.premise} rows={2}
             onChange={(e) => setGen((g) => ({ ...g, premise: e.target.value }))}
             placeholder="작품 전제/시놉시스 (선택)"
-            className="w-full text-xs px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-violet-400"
+            className="w-full text-xs px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-accent-400"
           />
           <textarea
             value={gen.instruction} rows={2}
             onChange={(e) => setGen((g) => ({ ...g, instruction: e.target.value }))}
             placeholder="추가 지시 (예: 3막 구조로, 반전을 중반에)"
-            className="w-full text-xs px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-violet-400"
+            className="w-full text-xs px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-accent-400"
           />
           <div className="flex gap-1.5">
             <button
               onClick={handleGenerate} disabled={isGenerating}
-              className="flex-1 px-3 py-1.5 text-xs bg-violet-600 hover:bg-violet-700 disabled:bg-gray-400 text-white rounded transition flex items-center justify-center gap-1.5 font-medium"
+              className="flex-1 px-3 py-1.5 text-xs bg-accent-600 hover:bg-accent-700 disabled:bg-gray-400 text-white rounded transition flex items-center justify-center gap-1.5 font-medium"
             >
               {isGenerating ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
               {isGenerating ? '생성 중...' : '생성 (기존에 추가)'}
@@ -231,7 +231,7 @@ function PlanTab({ projectId }: { projectId: string }) {
 
       <button
         onClick={addBeat}
-        className="w-full px-3 py-2 text-sm bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-900/50 text-violet-600 dark:text-violet-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
+        className="w-full px-3 py-2 text-sm bg-accent-100 dark:bg-accent-900/30 hover:bg-accent-200 dark:hover:bg-accent-900/50 text-accent-600 dark:text-accent-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
       >
         <Plus size={16} /> 비트 추가
       </button>
@@ -304,7 +304,7 @@ function PlanBeatCard({
   );
 }
 
-const fieldCls = 'w-full text-xs px-2 py-1 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-violet-400';
+const fieldCls = 'w-full text-xs px-2 py-1 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-accent-400';
 
 function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -373,7 +373,7 @@ function DeviationTab({ projectId, chapterId }: { projectId: string; chapterId?:
                 {d.planned && <p className="text-xs text-gray-500 dark:text-gray-400"><b>계획:</b> {d.planned}</p>}
                 {d.actual && <p className="text-xs text-gray-700 dark:text-gray-200"><b>실제:</b> {d.actual}</p>}
                 {d.impact && <p className="text-xs text-amber-700 dark:text-amber-300"><b>영향:</b> {d.impact}</p>}
-                {d.suggestion && <p className="text-xs text-violet-700 dark:text-violet-300"><b>제안:</b> {d.suggestion}</p>}
+                {d.suggestion && <p className="text-xs text-accent-700 dark:text-accent-300"><b>제안:</b> {d.suggestion}</p>}
               </div>
             ))
           )}
@@ -474,7 +474,7 @@ function CharactersTab({ projectId }: { projectId: string }) {
 
             <button
               onClick={() => genArc(d.character_id)} disabled={generatingId === d.character_id}
-              className="w-full px-2 py-1.5 text-xs bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-900/50 text-violet-700 dark:text-violet-300 rounded transition font-medium flex items-center justify-center gap-1.5 disabled:opacity-60"
+              className="w-full px-2 py-1.5 text-xs bg-accent-100 dark:bg-accent-900/30 hover:bg-accent-200 dark:hover:bg-accent-900/50 text-accent-700 dark:text-accent-300 rounded transition font-medium flex items-center justify-center gap-1.5 disabled:opacity-60"
             >
               {generatingId === d.character_id ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
               {d.has_arc ? 'AI 서사 다시 생성' : 'AI 서사 생성'}
@@ -583,7 +583,7 @@ function ForeshadowTab({ projectId }: { projectId: string }) {
       </div>
       <button
         onClick={scan} disabled={isScanning}
-        className="w-full px-3 py-2 text-sm bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-900/50 text-violet-700 dark:text-violet-300 rounded-lg transition font-medium flex items-center justify-center gap-2 disabled:opacity-60"
+        className="w-full px-3 py-2 text-sm bg-accent-100 dark:bg-accent-900/30 hover:bg-accent-200 dark:hover:bg-accent-900/50 text-accent-700 dark:text-accent-300 rounded-lg transition font-medium flex items-center justify-center gap-2 disabled:opacity-60"
       >
         {isScanning ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
         {isScanning ? '스캔 중...' : 'AI로 복선 스캔 (전개에서 추출)'}
@@ -603,7 +603,7 @@ function ForeshadowTab({ projectId }: { projectId: string }) {
 
       <button
         onClick={add}
-        className="w-full px-3 py-2 text-sm bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-900/50 text-violet-600 dark:text-violet-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
+        className="w-full px-3 py-2 text-sm bg-accent-100 dark:bg-accent-900/30 hover:bg-accent-200 dark:hover:bg-accent-900/50 text-accent-600 dark:text-accent-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
       >
         <Plus size={16} /> 복선 추가
       </button>

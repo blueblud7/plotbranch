@@ -28,7 +28,7 @@ interface Project {
 
 const GENRE_COLORS: Record<string, string> = {
   '판타지': 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300',
-  '현대 판타지': 'bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300',
+  '현대 판타지': 'bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300',
   '무협': 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300',
   'SF': 'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300',
   '로맨스 판타지': 'bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300',
@@ -115,7 +115,7 @@ export default function DashboardPage() {
       <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <BookOpen size={22} className="text-violet-600" />
+            <BookOpen size={22} className="text-accent-600" />
             <span className="text-lg font-bold text-gray-900 dark:text-gray-100">PlotBranch</span>
           </div>
           <div className="flex items-center gap-2">
@@ -142,7 +142,7 @@ export default function DashboardPage() {
           </div>
           <button
             onClick={handleNewProject}
-            className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold rounded-xl shadow transition"
+            className="flex items-center gap-2 px-5 py-2.5 bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold rounded-xl shadow transition"
           >
             <Plus size={16} /> 새 프로젝트
           </button>
@@ -157,8 +157,8 @@ export default function DashboardPage() {
           </div>
         ) : projects.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-center">
-            <div className="w-20 h-20 bg-violet-50 dark:bg-violet-900/20 rounded-full flex items-center justify-center mb-5">
-              <BookOpen size={36} className="text-violet-400" />
+            <div className="w-20 h-20 bg-accent-50 dark:bg-accent-900/20 rounded-full flex items-center justify-center mb-5">
+              <BookOpen size={36} className="text-accent-400" />
             </div>
             <h3 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-2">첫 번째 작품을 시작하세요</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-6 max-w-xs">
@@ -166,7 +166,7 @@ export default function DashboardPage() {
             </p>
             <button
               onClick={handleNewProject}
-              className="flex items-center gap-2 px-6 py-3 bg-violet-600 hover:bg-violet-700 text-white font-semibold rounded-xl transition"
+              className="flex items-center gap-2 px-6 py-3 bg-accent-600 hover:bg-accent-700 text-white font-semibold rounded-xl transition"
             >
               <Plus size={16} /> 새 프로젝트 만들기
             </button>
@@ -176,9 +176,9 @@ export default function DashboardPage() {
             {/* New project card */}
             <button
               onClick={handleNewProject}
-              className="border-2 border-dashed border-gray-300 dark:border-gray-700 hover:border-violet-400 dark:hover:border-violet-500 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 text-gray-400 dark:text-gray-500 hover:text-violet-500 transition group min-h-[180px]"
+              className="border-2 border-dashed border-gray-300 dark:border-gray-700 hover:border-accent-400 dark:hover:border-accent-500 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 text-gray-400 dark:text-gray-500 hover:text-accent-500 transition group min-h-[180px]"
             >
-              <div className="w-12 h-12 rounded-full border-2 border-current flex items-center justify-center group-hover:bg-violet-50 dark:group-hover:bg-violet-900/20 transition">
+              <div className="w-12 h-12 rounded-full border-2 border-current flex items-center justify-center group-hover:bg-accent-50 dark:group-hover:bg-accent-900/20 transition">
                 <Plus size={22} />
               </div>
               <span className="text-sm font-medium">새 프로젝트</span>
@@ -192,7 +192,7 @@ export default function DashboardPage() {
                 className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm hover:shadow-md border border-gray-100 dark:border-gray-800 p-6 transition flex flex-col group min-h-[180px]"
               >
                 <div className="flex items-start justify-between mb-3">
-                  <h3 className="text-base font-bold text-gray-900 dark:text-gray-100 leading-snug group-hover:text-violet-600 dark:group-hover:text-violet-400 transition line-clamp-2 flex-1 mr-2">
+                  <h3 className="text-base font-bold text-gray-900 dark:text-gray-100 leading-snug group-hover:text-accent-600 dark:group-hover:text-accent-400 transition line-clamp-2 flex-1 mr-2">
                     {project.title}
                   </h3>
                   {project.genre && (
@@ -222,7 +222,7 @@ export default function DashboardPage() {
                     </button>
                     <button
                       onClick={(e) => { e.preventDefault(); setImportProject({ id: project.id, title: project.title }); }}
-                      className="p-1 rounded-md text-gray-400 hover:text-violet-500 dark:hover:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-900/20 transition"
+                      className="p-1 rounded-md text-gray-400 hover:text-accent-500 dark:hover:text-accent-400 hover:bg-accent-50 dark:hover:bg-accent-900/20 transition"
                       title="설정집 임포트"
                     >
                       <FileJson size={13} />

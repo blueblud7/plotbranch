@@ -162,13 +162,13 @@ export default function OutlinePanel({ chapterId, chapterWordCount = 0 }: Outlin
         <button
           onClick={() => setShowGenForm(true)}
           disabled={isGenerating}
-          className="w-full px-3 py-2 text-sm bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-900/50 text-violet-700 dark:text-violet-300 rounded-lg transition font-medium flex items-center justify-center gap-2"
+          className="w-full px-3 py-2 text-sm bg-accent-100 dark:bg-accent-900/30 hover:bg-accent-200 dark:hover:bg-accent-900/50 text-accent-700 dark:text-accent-300 rounded-lg transition font-medium flex items-center justify-center gap-2"
         >
           <Sparkles size={15} />
           AI로 비트 생성
         </button>
       ) : (
-        <div className="border border-violet-200 dark:border-violet-800 rounded-lg p-3 space-y-2 bg-violet-50/50 dark:bg-violet-900/10">
+        <div className="border border-accent-200 dark:border-accent-800 rounded-lg p-3 space-y-2 bg-accent-50/50 dark:bg-accent-900/10">
           <div className="flex items-center gap-2">
             <label className="text-xs text-gray-600 dark:text-gray-400">개수</label>
             <input
@@ -185,13 +185,13 @@ export default function OutlinePanel({ chapterId, chapterWordCount = 0 }: Outlin
             onChange={(e) => setGenInstruction(e.target.value)}
             placeholder="추가 지시 (예: 갈등을 단계적으로 고조시키도록)"
             rows={2}
-            className="w-full text-xs px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-violet-400"
+            className="w-full text-xs px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-accent-400"
           />
           <div className="flex gap-1.5">
             <button
               onClick={handleGenerate}
               disabled={isGenerating}
-              className="flex-1 px-3 py-1.5 text-xs bg-violet-600 hover:bg-violet-700 disabled:bg-gray-400 text-white rounded transition flex items-center justify-center gap-1.5 font-medium"
+              className="flex-1 px-3 py-1.5 text-xs bg-accent-600 hover:bg-accent-700 disabled:bg-gray-400 text-white rounded transition flex items-center justify-center gap-1.5 font-medium"
             >
               {isGenerating ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
               {isGenerating ? '생성 중...' : '생성 (기존 비트에 추가)'}
@@ -235,7 +235,7 @@ export default function OutlinePanel({ chapterId, chapterWordCount = 0 }: Outlin
       {/* Add beat */}
       <button
         onClick={addBeat}
-        className="w-full px-3 py-2 text-sm bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-900/50 text-violet-600 dark:text-violet-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
+        className="w-full px-3 py-2 text-sm bg-accent-100 dark:bg-accent-900/30 hover:bg-accent-200 dark:hover:bg-accent-900/50 text-accent-600 dark:text-accent-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
       >
         <Plus size={16} />
         비트 추가
@@ -309,7 +309,7 @@ function BeatCard({
                 onChange={(e) => onChange({ summary: e.target.value })}
                 placeholder="이 비트에서 일어나는 일"
                 rows={2}
-                className="w-full text-xs px-2 py-1 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-violet-400"
+                className="w-full text-xs px-2 py-1 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-accent-400"
               />
               <div className="flex items-center gap-1.5">
                 <label className="text-xs text-gray-500 dark:text-gray-400">목표 분량</label>

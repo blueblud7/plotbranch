@@ -121,7 +121,7 @@ export default function FocusTimerWidget({ onClose }: FocusTimerWidgetProps) {
                   ? 'stroke-green-500'
                   : timerState === 'paused'
                   ? 'stroke-yellow-500'
-                  : 'stroke-violet-500'
+                  : 'stroke-accent-500'
               }`}
             />
           </svg>
@@ -148,7 +148,7 @@ export default function FocusTimerWidget({ onClose }: FocusTimerWidgetProps) {
             disabled={isActive}
             className={`flex-1 text-xs py-1 rounded-lg transition ${
               selectedMinutes === p.minutes && !isActive
-                ? 'bg-violet-500 text-white'
+                ? 'bg-accent-500 text-white'
                 : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-50'
             }`}
           >
@@ -170,7 +170,7 @@ export default function FocusTimerWidget({ onClose }: FocusTimerWidgetProps) {
         ) : (
           <button
             onClick={handleStart}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-violet-500 hover:bg-violet-600 text-white rounded-xl text-sm font-medium transition"
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-xl text-sm font-medium transition"
           >
             <Play size={13} />
             {timerState === 'paused' ? '재개' : timerState === 'done' ? '다시' : '시작'}

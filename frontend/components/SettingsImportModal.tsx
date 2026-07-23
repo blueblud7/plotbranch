@@ -174,7 +174,7 @@ export default function SettingsImportModal({ projectId, projectTitle, onClose }
             />
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="w-full border-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-violet-400 dark:hover:border-violet-500 rounded-xl py-8 flex flex-col items-center gap-2 text-gray-400 dark:text-gray-500 hover:text-violet-500 transition"
+              className="w-full border-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-accent-400 dark:hover:border-accent-500 rounded-xl py-8 flex flex-col items-center gap-2 text-gray-400 dark:text-gray-500 hover:text-accent-500 transition"
             >
               <Upload size={24} />
               <span className="text-sm font-medium">
@@ -245,7 +245,7 @@ export default function SettingsImportModal({ projectId, projectTitle, onClose }
               </div>
               <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1.5">
                 <div
-                  className="bg-violet-500 h-1.5 rounded-full transition-all"
+                  className="bg-accent-500 h-1.5 rounded-full transition-all"
                   style={{ width: `${(progress.done / progress.total) * 100}%` }}
                 />
               </div>
@@ -264,7 +264,7 @@ export default function SettingsImportModal({ projectId, projectTitle, onClose }
           <button
             onClick={handleImport}
             disabled={!parsed || isImporting}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-violet-600 hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition"
+            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-accent-600 hover:bg-accent-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition"
           >
             {isImporting ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
             {isImporting ? '임포트 중...' : `임포트 시작`}

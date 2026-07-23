@@ -139,7 +139,7 @@ export default function BranchGraph({
           onClick={() => setShowOptions((v) => !v)}
           className={`p-1 rounded transition ${
             showOptions
-              ? 'text-violet-500 bg-violet-50 dark:bg-violet-900/30'
+              ? 'text-accent-500 bg-accent-50 dark:bg-accent-900/30'
               : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
           }`}
           title="그래프 옵션"
@@ -165,7 +165,7 @@ export default function BranchGraph({
               {[0, 1, 2].map((i) => (
                 <div
                   key={i}
-                  className="w-2 h-2 rounded-full bg-violet-400 animate-bounce"
+                  className="w-2 h-2 rounded-full bg-accent-400 animate-bounce"
                   style={{ animationDelay: `${i * 0.15}s` }}
                 />
               ))}

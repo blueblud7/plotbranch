@@ -64,7 +64,7 @@ const COMPARISON_LABELS: Record<string, string> = {
 function scoreColor(score: string) {
   switch (score) {
     case 'A': return 'text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/30';
-    case 'B': return 'text-violet-600 dark:text-violet-400 bg-violet-100 dark:bg-violet-900/30';
+    case 'B': return 'text-accent-600 dark:text-accent-400 bg-accent-100 dark:bg-accent-900/30';
     case 'C': return 'text-yellow-600 dark:text-yellow-400 bg-yellow-100 dark:bg-yellow-900/30';
     case 'D': return 'text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-900/30';
     default: return 'text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800';
@@ -363,7 +363,7 @@ export default function ReferenceAnalysisPanel({ projectId, chapterContent = '' 
                   <button
                     onClick={() => handleCompare(ref)}
                     disabled={comparingId === ref.id}
-                    className="w-full mt-2 px-3 py-1.5 text-xs bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-900/50 disabled:opacity-50 text-violet-600 dark:text-violet-400 rounded-lg transition font-medium flex items-center justify-center gap-1.5"
+                    className="w-full mt-2 px-3 py-1.5 text-xs bg-accent-100 dark:bg-accent-900/30 hover:bg-accent-200 dark:hover:bg-accent-900/50 disabled:opacity-50 text-accent-600 dark:text-accent-400 rounded-lg transition font-medium flex items-center justify-center gap-1.5"
                   >
                     {comparingId === ref.id ? (
                       <>
@@ -380,8 +380,8 @@ export default function ReferenceAnalysisPanel({ projectId, chapterContent = '' 
 
                   {/* Comparison Result (shown inline under the compared reference) */}
                   {comparisonResult && comparisonResult.reference_title === ref.source_title && (
-                    <div className="mt-2 p-2 bg-violet-50 dark:bg-violet-900/20 rounded-lg space-y-2">
-                      <p className="text-xs font-semibold text-violet-700 dark:text-violet-300">비교 분석 결과</p>
+                    <div className="mt-2 p-2 bg-accent-50 dark:bg-accent-900/20 rounded-lg space-y-2">
+                      <p className="text-xs font-semibold text-accent-700 dark:text-accent-300">비교 분석 결과</p>
 
                       {Object.entries(COMPARISON_LABELS).map(([key, label]) => {
                         const item = comparisonResult.comparison[key as keyof typeof comparisonResult.comparison];
@@ -401,8 +401,8 @@ export default function ReferenceAnalysisPanel({ projectId, chapterContent = '' 
                       })}
 
                       {comparisonResult.comparison.overall_advice && (
-                        <div className="pt-1 border-t border-violet-200 dark:border-violet-800">
-                          <p className="text-xs font-semibold text-violet-700 dark:text-violet-300 mb-0.5">종합 조언</p>
+                        <div className="pt-1 border-t border-accent-200 dark:border-accent-800">
+                          <p className="text-xs font-semibold text-accent-700 dark:text-accent-300 mb-0.5">종합 조언</p>
                           <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed">
                             {comparisonResult.comparison.overall_advice}
                           </p>

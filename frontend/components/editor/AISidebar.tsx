@@ -461,7 +461,7 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
       case 'warning':
         return <AlertCircle className="text-yellow-600 dark:text-yellow-400" size={18} />;
       case 'info':
-        return <Info className="text-violet-600 dark:text-violet-400" size={18} />;
+        return <Info className="text-accent-600 dark:text-accent-400" size={18} />;
       default:
         return null;
     }
@@ -510,7 +510,7 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
                 onClick={() => { if (!g.tabs.some((t) => t.id === activeTab)) setActiveTab(g.tabs[0].id); }}
                 className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium transition ${
                   isActive
-                    ? 'bg-violet-600 text-white shadow-sm'
+                    ? 'bg-accent-600 text-white shadow-sm'
                     : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
                 }`}
               >
@@ -532,7 +532,7 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
                   onClick={() => setActiveTab(t.id)}
                   className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs transition ${
                     isActive
-                      ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 font-medium'
+                      ? 'bg-accent-100 dark:bg-accent-900/40 text-accent-700 dark:text-accent-300 font-medium'
                       : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
                   }`}
                 >
@@ -629,7 +629,7 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
             <button
               onClick={handleRunAICheck}
               disabled={!chapterId || isChecking}
-              className="w-full px-4 py-2 bg-violet-600 hover:bg-violet-700 disabled:bg-gray-400 dark:disabled:bg-gray-600 text-white rounded-lg flex items-center justify-center gap-2 transition font-medium"
+              className="w-full px-4 py-2 bg-accent-600 hover:bg-accent-700 disabled:bg-gray-400 dark:disabled:bg-gray-600 text-white rounded-lg flex items-center justify-center gap-2 transition font-medium"
             >
               <Zap size={18} />
               {isChecking ? '검사 중...' : '정합성 체크'}
@@ -639,7 +639,7 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
             <button
               onClick={handleRunDeepCheck}
               disabled={!chapterId || isDeepChecking}
-              className="w-full px-4 py-2 bg-violet-600 hover:bg-violet-700 disabled:bg-gray-400 dark:disabled:bg-gray-600 text-white rounded-lg flex items-center justify-center gap-2 transition font-medium"
+              className="w-full px-4 py-2 bg-accent-600 hover:bg-accent-700 disabled:bg-gray-400 dark:disabled:bg-gray-600 text-white rounded-lg flex items-center justify-center gap-2 transition font-medium"
             >
               <ShieldCheck size={18} />
               {isDeepChecking ? '심층 분석 중...' : '심층 검증 (말투·플롯·문체)'}
@@ -648,9 +648,9 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
             {/* 심층 검증 결과 */}
             {deepCheckResult && (
               <div className="space-y-3 border-t border-gray-200 dark:border-gray-700 pt-3">
-                <p className="text-xs font-semibold text-violet-600 dark:text-violet-400">심층 검증 결과</p>
+                <p className="text-xs font-semibold text-accent-600 dark:text-accent-400">심층 검증 결과</p>
                 {deepCheckResult.overall && (
-                  <p className="text-sm text-gray-700 dark:text-gray-300 bg-violet-50 dark:bg-violet-900/20 rounded-lg p-2">{deepCheckResult.overall}</p>
+                  <p className="text-sm text-gray-700 dark:text-gray-300 bg-accent-50 dark:bg-accent-900/20 rounded-lg p-2">{deepCheckResult.overall}</p>
                 )}
                 {(['voice_issues', 'plot_issues', 'style_issues'] as const).map((key) => {
                   const issues = deepCheckResult[key] || [];
@@ -667,7 +667,7 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
                         <div key={i} className={`p-2 rounded-lg mb-1.5 text-xs border ${
                           issue.severity === 'error' ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20' :
                           issue.severity === 'warning' ? 'border-yellow-300 dark:border-yellow-700 bg-yellow-50 dark:bg-yellow-900/20' :
-                          'border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-900/20'
+                          'border-accent-200 dark:border-accent-800 bg-accent-50 dark:bg-accent-900/20'
                         }`}>
                           {issue.character && <p className="font-semibold text-gray-800 dark:text-gray-200">{issue.character}</p>}
                           <p className="text-gray-700 dark:text-gray-300">{issue.description}</p>
@@ -686,7 +686,7 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
                 <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-2">현재 검사 결과</p>
                 <div className="space-y-2">
                   {aiChecks.map((check) => (
-                    <div key={check.id} className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-violet-50 dark:bg-violet-900/20">
+                    <div key={check.id} className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-accent-50 dark:bg-accent-900/20">
                       <div className="flex items-start gap-2 mb-2">
                         {getSeverityIcon(check.severity)}
                         <div className="flex-1 min-w-0">
@@ -791,7 +791,7 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <p className="font-medium text-sm text-gray-900 dark:text-gray-100">{char.name}</p>
                             {char.profile?.role && (
-                              <span className="text-xs bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-400 px-1.5 py-0.5 rounded">{char.profile.role}</span>
+                              <span className="text-xs bg-accent-100 dark:bg-accent-900/40 text-accent-700 dark:text-accent-400 px-1.5 py-0.5 rounded">{char.profile.role}</span>
                             )}
                             {char.profile?.species?.major && (
                               <span className="text-xs bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-400 px-1.5 py-0.5 rounded">
@@ -820,7 +820,7 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
                               setEditingCharacter(char);
                               setShowCharacterModal(true);
                             }}
-                            className="p-1 text-gray-600 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 transition"
+                            className="p-1 text-gray-600 dark:text-gray-400 hover:text-accent-600 dark:hover:text-accent-400 transition"
                           >
                             <Edit2 size={15} />
                           </button>
@@ -841,7 +841,7 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
                   setEditingCharacter(null);
                   setShowCharacterModal(true);
                 }}
-                className="w-full px-3 py-2 text-sm bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-900/50 text-violet-600 dark:text-violet-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
+                className="w-full px-3 py-2 text-sm bg-accent-100 dark:bg-accent-900/30 hover:bg-accent-200 dark:hover:bg-accent-900/50 text-accent-600 dark:text-accent-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
               >
                 <Plus size={16} />
                 캐릭터 추가
@@ -867,7 +867,7 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
                             setEditingWorldRule(rule);
                             setShowWorldRuleModal(true);
                           }}
-                          className="p-1 text-gray-600 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 transition"
+                          className="p-1 text-gray-600 dark:text-gray-400 hover:text-accent-600 dark:hover:text-accent-400 transition"
                         >
                           <Edit2 size={16} />
                         </button>
@@ -887,7 +887,7 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
                   setEditingWorldRule(null);
                   setShowWorldRuleModal(true);
                 }}
-                className="w-full px-3 py-2 text-sm bg-violet-100 dark:bg-violet-900/30 hover:bg-violet-200 dark:hover:bg-violet-900/50 text-violet-600 dark:text-violet-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
+                className="w-full px-3 py-2 text-sm bg-accent-100 dark:bg-accent-900/30 hover:bg-accent-200 dark:hover:bg-accent-900/50 text-accent-600 dark:text-accent-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
               >
                 <Plus size={16} />
                 규칙 추가
@@ -907,7 +907,7 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
               <>
                 <button
                   onClick={handleCreateSnapshot}
-                  className="w-full px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg flex items-center justify-center gap-2 transition font-medium"
+                  className="w-full px-4 py-2 bg-accent-600 hover:bg-accent-700 text-white rounded-lg flex items-center justify-center gap-2 transition font-medium"
                 >
                   <Plus size={18} />
                   수동 스냅샷 생성
@@ -937,7 +937,7 @@ export default function AISidebar({ projectId, chapterId, chapterContent = '', c
                         <div className="flex gap-2">
                           <button
                             onClick={() => handleDiffSnapshot(snapshot.id, formatDate(snapshot.created_at))}
-                            className="flex-1 text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 hover:bg-violet-100 dark:hover:bg-violet-900/30 text-violet-600 dark:text-violet-400 rounded transition flex items-center justify-center gap-1"
+                            className="flex-1 text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 hover:bg-accent-100 dark:hover:bg-accent-900/30 text-accent-600 dark:text-accent-400 rounded transition flex items-center justify-center gap-1"
                           >
                             <GitCompare size={14} />
                             비교
@@ -1139,7 +1139,7 @@ function CharacterFormContent({
   };
   const SPECIES_MAJOR_LIST = Object.keys(SPECIES_MINOR_MAP);
 
-  const inputCls = 'w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500';
+  const inputCls = 'w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-500';
   const labelCls = 'block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1';
   const sectionCls = 'border border-gray-200 dark:border-gray-700 rounded-lg p-3 space-y-2';
   const sectionTitleCls = 'text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2';
@@ -1366,7 +1366,7 @@ function CharacterFormContent({
       <div className="flex gap-2 pt-2">
         <button
           onClick={handleSubmit}
-          className="flex-1 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition font-medium text-sm"
+          className="flex-1 px-4 py-2 bg-accent-600 hover:bg-accent-700 text-white rounded-lg transition font-medium text-sm"
         >
           {character ? '수정' : '추가'}
         </button>
@@ -1404,7 +1404,7 @@ function WorldRuleFormContent({
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-600"
+          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-600"
         >
           {categories.map((cat) => (
             <option key={cat} value={cat}>
@@ -1420,7 +1420,7 @@ function WorldRuleFormContent({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="규칙 제목"
-          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-600"
+          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-600"
         />
       </div>
       <div>
@@ -1430,13 +1430,13 @@ function WorldRuleFormContent({
           onChange={(e) => setRuleText(e.target.value)}
           placeholder="규칙 설명을 입력해주세요"
           rows={4}
-          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-600 resize-none"
+          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-600 resize-none"
         />
       </div>
       <div className="flex gap-2">
         <button
           onClick={() => onSubmit(category, title, ruleText)}
-          className="flex-1 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition font-medium"
+          className="flex-1 px-4 py-2 bg-accent-600 hover:bg-accent-700 text-white rounded-lg transition font-medium"
         >
           {worldRule ? '수정' : '추가'}
         </button>

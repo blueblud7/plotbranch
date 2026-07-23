@@ -142,7 +142,7 @@ export default function AIChatPanel({ projectId, chapterId, chapterContent, sele
                       key={pa.action}
                       onClick={() => handlePolishAction(pa.action)}
                       disabled={isStreaming}
-                      className="flex items-center gap-1 px-3 py-1.5 text-xs bg-violet-50 dark:bg-violet-900/30 hover:bg-violet-100 dark:hover:bg-violet-900/50 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-700 rounded-lg transition disabled:opacity-50"
+                      className="flex items-center gap-1 px-3 py-1.5 text-xs bg-accent-50 dark:bg-accent-900/30 hover:bg-accent-100 dark:hover:bg-accent-900/50 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-lg transition disabled:opacity-50"
                     >
                       {pa.label}
                     </button>
@@ -179,7 +179,7 @@ export default function AIChatPanel({ projectId, chapterId, chapterContent, sele
                 <div
                   className={`max-w-[85%] px-3 py-2 rounded-lg text-sm whitespace-pre-wrap ${
                     msg.role === 'user'
-                      ? 'bg-violet-600 text-white'
+                      ? 'bg-accent-600 text-white'
                       : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100'
                   }`}
                 >
@@ -201,7 +201,7 @@ export default function AIChatPanel({ projectId, chapterId, chapterContent, sele
                       <button
                         key={pa.action}
                         onClick={() => handlePolishAction(pa.action)}
-                        className="flex items-center gap-1 px-2 py-1 text-[11px] bg-violet-50 dark:bg-violet-900/30 hover:bg-violet-100 dark:hover:bg-violet-900/50 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-700 rounded transition"
+                        className="flex items-center gap-1 px-2 py-1 text-[11px] bg-accent-50 dark:bg-accent-900/30 hover:bg-accent-100 dark:hover:bg-accent-900/50 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded transition"
                       >
                         {pa.label}
                       </button>
@@ -238,12 +238,12 @@ export default function AIChatPanel({ projectId, chapterId, chapterContent, sele
             placeholder="질문을 입력하세요..."
             rows={2}
             disabled={isStreaming}
-            className="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500 resize-none disabled:opacity-50"
+            className="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-500 resize-none disabled:opacity-50"
           />
           <button
             onClick={() => sendMessage(input)}
             disabled={!input.trim() || isStreaming}
-            className="px-3 py-2 bg-violet-600 hover:bg-violet-700 disabled:bg-gray-400 dark:disabled:bg-gray-600 text-white rounded-lg transition self-end"
+            className="px-3 py-2 bg-accent-600 hover:bg-accent-700 disabled:bg-gray-400 dark:disabled:bg-gray-600 text-white rounded-lg transition self-end"
           >
             <Send size={16} />
           </button>

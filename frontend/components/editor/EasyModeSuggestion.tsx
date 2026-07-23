@@ -97,17 +97,17 @@ export default function EasyModeSuggestion({
 
   return (
     <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <div className="flex items-center gap-2 px-4 py-2.5 bg-violet-50 dark:bg-violet-900/30 border border-violet-200 dark:border-violet-800 rounded-xl shadow-md">
-        <Sparkles size={14} className="text-violet-500 shrink-0" />
+      <div className="flex items-center gap-2 px-4 py-2.5 bg-accent-50 dark:bg-accent-900/30 border border-accent-200 dark:border-accent-800 rounded-xl shadow-md">
+        <Sparkles size={14} className="text-accent-500 shrink-0" />
         <button
           onClick={handleClick}
-          className="text-sm text-violet-700 dark:text-violet-300 font-medium hover:underline"
+          className="text-sm text-accent-700 dark:text-accent-300 font-medium hover:underline"
         >
           {currentSuggestion.text}
         </button>
         <button
           onClick={handleDismiss}
-          className="p-0.5 text-violet-400 hover:text-violet-600 dark:hover:text-violet-200 transition"
+          className="p-0.5 text-accent-400 hover:text-accent-600 dark:hover:text-accent-200 transition"
         >
           <X size={12} />
         </button>

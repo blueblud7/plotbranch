@@ -411,7 +411,7 @@ export default function EditorPage() {
           </button>
           <button
             onClick={toggleSplitView}
-            className={`${headerBtnClass} ${splitView ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400' : ''}`}
+            className={`${headerBtnClass} ${splitView ? 'bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-400' : ''}`}
             title="분할 뷰 (인물/세계관 참조)"
           >
             <Columns size={18} />
@@ -422,14 +422,14 @@ export default function EditorPage() {
           {/* 집필 환경 */}
           <button
             onClick={toggleTypewriterMode}
-            className={`${headerBtnClass} ${typewriterMode ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400' : ''}`}
+            className={`${headerBtnClass} ${typewriterMode ? 'bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-400' : ''}`}
             title="타이프라이터 모드"
           >
             <AlignCenter size={18} />
           </button>
           <button
             onClick={toggleFocusTimer}
-            className={`${headerBtnClass} ${showFocusTimer ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400' : ''}`}
+            className={`${headerBtnClass} ${showFocusTimer ? 'bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-400' : ''}`}
             title="집중 타이머"
           >
             <Timer size={18} />

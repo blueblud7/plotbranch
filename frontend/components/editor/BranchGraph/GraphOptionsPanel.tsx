@@ -36,7 +36,7 @@ export default function GraphOptionsPanel({ options, onChange, onClose }: GraphO
             step={8}
             value={options.nodeSpacingX}
             onChange={(e) => onChange({ nodeSpacingX: Number(e.target.value) })}
-            className="w-full h-1 mt-1 accent-violet-500"
+            className="w-full h-1 mt-1 accent-accent-500"
           />
         </div>
 
@@ -52,7 +52,7 @@ export default function GraphOptionsPanel({ options, onChange, onClose }: GraphO
             step={8}
             value={options.laneSpacingY}
             onChange={(e) => onChange({ laneSpacingY: Number(e.target.value) })}
-            className="w-full h-1 mt-1 accent-violet-500"
+            className="w-full h-1 mt-1 accent-accent-500"
           />
         </div>
 
@@ -68,7 +68,7 @@ export default function GraphOptionsPanel({ options, onChange, onClose }: GraphO
             step={1}
             value={options.nodeRadius}
             onChange={(e) => onChange({ nodeRadius: Number(e.target.value) })}
-            className="w-full h-1 mt-1 accent-violet-500"
+            className="w-full h-1 mt-1 accent-accent-500"
           />
         </div>
 
@@ -104,7 +104,7 @@ export default function GraphOptionsPanel({ options, onChange, onClose }: GraphO
                 onClick={() => onChange({ colorScheme: scheme })}
                 className={`flex-1 py-1 text-xs rounded border transition ${
                   options.colorScheme === scheme
-                    ? 'bg-violet-100 dark:bg-violet-900/40 border-violet-400 text-violet-700 dark:text-violet-300'
+                    ? 'bg-accent-100 dark:bg-accent-900/40 border-accent-400 text-accent-700 dark:text-accent-300'
                     : 'border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
                 }`}
               >

@@ -32,17 +32,17 @@ export default function ModeSelector() {
             onClick={() => setMode(card.id)}
             className={`relative text-left p-5 rounded-2xl border-2 transition-all ${
               active
-                ? 'border-violet-500 bg-violet-50 dark:bg-violet-900/20 shadow-sm'
+                ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 shadow-sm'
                 : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:border-gray-300 dark:hover:border-gray-600'
             }`}
           >
             {active && (
-              <div className="absolute top-3 right-3 w-5 h-5 bg-violet-500 rounded-full flex items-center justify-center">
+              <div className="absolute top-3 right-3 w-5 h-5 bg-accent-500 rounded-full flex items-center justify-center">
                 <Check size={12} className="text-white" />
               </div>
             )}
-            <Icon size={24} className={active ? 'text-violet-600 dark:text-violet-400' : 'text-gray-400 dark:text-gray-500'} />
-            <h3 className={`text-sm font-bold mt-2 ${active ? 'text-violet-700 dark:text-violet-300' : 'text-gray-800 dark:text-gray-200'}`}>
+            <Icon size={24} className={active ? 'text-accent-600 dark:text-accent-400' : 'text-gray-400 dark:text-gray-500'} />
+            <h3 className={`text-sm font-bold mt-2 ${active ? 'text-accent-700 dark:text-accent-300' : 'text-gray-800 dark:text-gray-200'}`}>
               {card.title}
             </h3>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">

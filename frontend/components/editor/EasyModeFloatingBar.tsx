@@ -27,7 +27,7 @@ const MORE_ACTIONS = [
 ];
 
 const CREATIVITY_LABELS: Record<number, { label: string; desc: string; color: string }> = {
-  1: { label: '정확', desc: '원문 충실', color: 'text-violet-600 dark:text-violet-400' },
+  1: { label: '정확', desc: '원문 충실', color: 'text-accent-600 dark:text-accent-400' },
   2: { label: '안정', desc: '자연스럽게', color: 'text-teal-600 dark:text-teal-400' },
   3: { label: '균형', desc: '기본', color: 'text-gray-600 dark:text-gray-400' },
   4: { label: '창의', desc: '상상력', color: 'text-purple-600 dark:text-purple-400' },
@@ -245,7 +245,7 @@ const EasyModeFloatingBar = forwardRef<EasyModeFloatingBarHandle, EasyModeFloati
           <div className="flex-1 h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-300 ${
-                goalReached ? 'bg-green-500' : progress > 75 ? 'bg-violet-500' : 'bg-violet-400'
+                goalReached ? 'bg-green-500' : progress > 75 ? 'bg-accent-500' : 'bg-accent-400'
               }`}
               style={{ width: `${progress}%` }}
             />

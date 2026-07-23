@@ -182,7 +182,7 @@ export default function EasyProjectCreator({ onComplete, onCancel }: EasyProject
         {/* Header */}
         <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
-            <Sparkles size={20} className="text-violet-500" />
+            <Sparkles size={20} className="text-accent-500" />
             <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">새 이야기 만들기</h2>
           </div>
           <button onClick={onCancel} className="p-2 rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition">
@@ -206,7 +206,7 @@ export default function EasyProjectCreator({ onComplete, onCancel }: EasyProject
                   placeholder="예: 마법학교에 입학한 평범한 소녀가 세계를 구하는 이야기..."
                   rows={3}
                   disabled={isGenerating}
-                  className="w-full px-4 py-3 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-violet-500 placeholder-gray-400 leading-relaxed disabled:opacity-60"
+                  className="w-full px-4 py-3 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-accent-500 placeholder-gray-400 leading-relaxed disabled:opacity-60"
                   autoFocus
                 />
               </div>
@@ -220,7 +220,7 @@ export default function EasyProjectCreator({ onComplete, onCancel }: EasyProject
                       key={g.label}
                       onClick={() => handleGenreShortcut(g.genre, g.label)}
                       disabled={isGenerating}
-                      className="text-xs px-3 py-1.5 rounded-full border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-violet-400 hover:text-violet-600 dark:hover:text-violet-400 transition disabled:opacity-40"
+                      className="text-xs px-3 py-1.5 rounded-full border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-accent-400 hover:text-accent-600 dark:hover:text-accent-400 transition disabled:opacity-40"
                     >
                       {g.emoji} {g.label}
                     </button>
@@ -238,7 +238,7 @@ export default function EasyProjectCreator({ onComplete, onCancel }: EasyProject
                   {streamingText && (
                     <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-3 text-xs text-gray-600 dark:text-gray-400 max-h-32 overflow-y-auto leading-relaxed">
                       {streamingText.slice(0, 200)}...
-                      <span className="inline-block w-1.5 h-3 bg-violet-500 ml-0.5 animate-pulse rounded-sm" />
+                      <span className="inline-block w-1.5 h-3 bg-accent-500 ml-0.5 animate-pulse rounded-sm" />
                     </div>
                   )}
                 </div>
@@ -249,7 +249,7 @@ export default function EasyProjectCreator({ onComplete, onCancel }: EasyProject
                 <button
                   onClick={() => generateStory(idea)}
                   disabled={!idea.trim()}
-                  className="w-full flex items-center justify-center gap-2 py-3 bg-violet-600 hover:bg-violet-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-xl transition"
+                  className="w-full flex items-center justify-center gap-2 py-3 bg-accent-600 hover:bg-accent-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-xl transition"
                 >
                   <Sparkles size={16} />
                   AI가 이야기 만들기
@@ -260,11 +260,11 @@ export default function EasyProjectCreator({ onComplete, onCancel }: EasyProject
             <>
               {/* Summary card */}
               <div className="space-y-3">
-                <div className="bg-gradient-to-br from-violet-50 to-violet-50 dark:from-violet-900/20 dark:to-violet-900/20 border border-violet-200 dark:border-violet-800 rounded-xl p-4 space-y-3">
+                <div className="bg-gradient-to-br from-accent-50 to-accent-50 dark:from-accent-900/20 dark:to-accent-900/20 border border-accent-200 dark:border-accent-800 rounded-xl p-4 space-y-3">
                   <div className="flex items-start justify-between">
                     <div>
                       <h3 className="text-base font-bold text-gray-900 dark:text-gray-100">{generatedData.title}</h3>
-                      <span className="text-xs px-2 py-0.5 bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 rounded-full mt-1 inline-block">
+                      <span className="text-xs px-2 py-0.5 bg-accent-100 dark:bg-accent-900/40 text-accent-700 dark:text-accent-300 rounded-full mt-1 inline-block">
                         {generatedData.genre}
                       </span>
                     </div>
@@ -308,7 +308,7 @@ export default function EasyProjectCreator({ onComplete, onCancel }: EasyProject
               <button
                 onClick={handleCreate}
                 disabled={isCreating}
-                className="flex items-center gap-2 px-6 py-2.5 bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition"
+                className="flex items-center gap-2 px-6 py-2.5 bg-accent-600 hover:bg-accent-700 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition"
               >
                 {isCreating ? <Loader2 size={14} className="animate-spin" /> : <ArrowRight size={14} />}
                 {isCreating ? '만드는 중...' : '시작하기'}

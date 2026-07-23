@@ -39,7 +39,7 @@ export default function ModeSwitchDialog({ targetMode, onConfirm, onCancel }: Mo
           </button>
           <button
             onClick={handleConfirm}
-            className="px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-xl transition"
+            className="px-5 py-2 bg-accent-600 hover:bg-accent-700 text-white text-sm font-medium rounded-xl transition"
           >
             전환하기
           </button>
