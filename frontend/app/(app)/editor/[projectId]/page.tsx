@@ -98,8 +98,27 @@ export default function EditorPage() {
   const [easyCharCount, setEasyCharCount] = useState(0);
   const floatingBarRef = useRef<EasyModeFloatingBarHandle>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
   const isEasy = mode === 'easy';
+
+  // 반응형: 좁은 화면 감지 (< lg)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  // 모바일 진입 시 사이드 패널을 닫아 본문이 전체 폭을 쓰도록
+  useEffect(() => {
+    if (isMobile) {
+      if (leftPanelOpen) toggleLeftPanel();
+      if (rightPanelOpen) toggleRightPanel();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMobile]);
 
   // Hydration fix: Only render after mounting
   useEffect(() => {
@@ -402,50 +421,53 @@ export default function EditorPage() {
 
         {/* Center controls — 3 grouped clusters with dividers */}
         <div className="flex items-center gap-0.5">
-          {/* 탐색 · 참조 */}
+          {/* 검색 — 항상 표시 */}
           <button onClick={() => setIsSearchOpen(true)} className={headerBtnClass} title="검색 (Cmd+K)">
             <Search size={18} />
           </button>
-          <button onClick={() => setIsPreviewOpen(true)} className={headerBtnClass} title="플랫폼 미리보기">
-            <Smartphone size={18} />
-          </button>
-          <button
-            onClick={toggleSplitView}
-            className={`${headerBtnClass} ${splitView ? 'bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-400' : ''}`}
-            title="분할 뷰 (인물/세계관 참조)"
-          >
-            <Columns size={18} />
-          </button>
 
-          <div className="w-px h-5 bg-gray-200 dark:bg-gray-700 mx-1.5" />
+          {/* 데스크톱 전용 도구 (모바일 숨김) */}
+          <div className="hidden lg:flex items-center gap-0.5">
+            <button onClick={() => setIsPreviewOpen(true)} className={headerBtnClass} title="플랫폼 미리보기">
+              <Smartphone size={18} />
+            </button>
+            <button
+              onClick={toggleSplitView}
+              className={`${headerBtnClass} ${splitView ? 'bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-400' : ''}`}
+              title="분할 뷰 (인물/세계관 참조)"
+            >
+              <Columns size={18} />
+            </button>
 
-          {/* 집필 환경 */}
-          <button
-            onClick={toggleTypewriterMode}
-            className={`${headerBtnClass} ${typewriterMode ? 'bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-400' : ''}`}
-            title="타이프라이터 모드"
-          >
-            <AlignCenter size={18} />
-          </button>
-          <button
-            onClick={toggleFocusTimer}
-            className={`${headerBtnClass} ${showFocusTimer ? 'bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-400' : ''}`}
-            title="집중 타이머"
-          >
-            <Timer size={18} />
-          </button>
-          <button
-            onClick={() => setFontFamily(fontFamily === 'sans' ? 'serif' : 'sans')}
-            className={headerBtnClass}
-            title={`폰트: ${fontFamily === 'sans' ? '산세리프' : '세리프'}`}
-          >
-            <Type size={18} />
-          </button>
-          <button onClick={toggleFocusMode} className={headerBtnClass} title="집중 모드 (Ctrl+Shift+F)">
-            {focusMode ? <Minimize size={18} /> : <Maximize size={18} />}
-          </button>
+            <div className="w-px h-5 bg-gray-200 dark:bg-gray-700 mx-1.5" />
 
-          <div className="w-px h-5 bg-gray-200 dark:bg-gray-700 mx-1.5" />
+            <button
+              onClick={toggleTypewriterMode}
+              className={`${headerBtnClass} ${typewriterMode ? 'bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-400' : ''}`}
+              title="타이프라이터 모드"
+            >
+              <AlignCenter size={18} />
+            </button>
+            <button
+              onClick={toggleFocusTimer}
+              className={`${headerBtnClass} ${showFocusTimer ? 'bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-400' : ''}`}
+              title="집중 타이머"
+            >
+              <Timer size={18} />
+            </button>
+            <button
+              onClick={() => setFontFamily(fontFamily === 'sans' ? 'serif' : 'sans')}
+              className={headerBtnClass}
+              title={`폰트: ${fontFamily === 'sans' ? '산세리프' : '세리프'}`}
+            >
+              <Type size={18} />
+            </button>
+            <button onClick={toggleFocusMode} className={headerBtnClass} title="집중 모드 (Ctrl+Shift+F)">
+              {focusMode ? <Minimize size={18} /> : <Maximize size={18} />}
+            </button>
+
+            <div className="w-px h-5 bg-gray-200 dark:bg-gray-700 mx-1.5" />
+          </div>
 
           {/* 테마 */}
           <button onClick={toggleDarkMode} className={headerBtnClass} title="다크모드 토글">
@@ -467,11 +489,21 @@ export default function EditorPage() {
       </header>
 
       {/* Main Content */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left Panel: Branch Manager */}
+      <div className="flex-1 flex overflow-hidden relative">
+        {/* Mobile backdrop — 드로어 열렸을 때 탭하면 닫힘 */}
+        {isMobile && !focusMode && (leftPanelOpen || rightPanelOpen) && (
+          <div
+            className="absolute inset-0 z-30 bg-black/40"
+            onClick={() => { if (leftPanelOpen) toggleLeftPanel(); if (rightPanelOpen) toggleRightPanel(); }}
+          />
+        )}
+
+        {/* Left Panel: Branch Manager (모바일은 오버레이 드로어) */}
         <div
-          className="transition-all duration-300 overflow-hidden shrink-0"
-          style={{ width: leftPanelOpen && !focusMode ? leftPanelWidth : 0 }}
+          className={`transition-all duration-300 overflow-hidden shrink-0 ${
+            isMobile ? 'absolute inset-y-0 left-0 z-40 bg-white dark:bg-gray-900 shadow-2xl' : ''
+          }`}
+          style={{ width: leftPanelOpen && !focusMode ? (isMobile ? 288 : leftPanelWidth) : 0 }}
         >
           <BranchPanel
             projectId={projectId}
@@ -501,11 +533,11 @@ export default function EditorPage() {
           insertTrigger={insertTrigger}
         />
 
-        {/* Right Panel: AI Sidebar */}
+        {/* Right Panel: AI Sidebar (모바일은 오버레이 드로어) */}
         <div
           className={`transition-all duration-300 overflow-hidden ${
-            rightPanelOpen && !focusMode ? 'w-80' : 'w-0'
-          }`}
+            isMobile ? 'absolute inset-y-0 right-0 z-40 shadow-2xl' : ''
+          } ${rightPanelOpen && !focusMode ? 'w-80' : 'w-0'}`}
         >
           <AISidebar
             projectId={projectId}
