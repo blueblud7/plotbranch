@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { Plus, Trash2, ChevronUp, ChevronDown, Sparkles, Loader2 } from 'lucide-react';
 import { aiApi, chaptersApi, type OutlineBeat } from '@/lib/api-client';
 import { toast } from 'sonner';
+import Button from '@/components/ui/Button';
 
 interface OutlinePanelProps {
   chapterId?: string;
@@ -159,14 +160,15 @@ export default function OutlinePanel({ chapterId, chapterWordCount = 0 }: Outlin
 
       {/* AI generate */}
       {!showGenForm ? (
-        <button
+        <Button
+          variant="soft"
+          fullWidth
           onClick={() => setShowGenForm(true)}
           disabled={isGenerating}
-          className="w-full px-3 py-2 text-sm bg-accent-100 dark:bg-accent-900/30 hover:bg-accent-200 dark:hover:bg-accent-900/50 text-accent-700 dark:text-accent-300 rounded-lg transition font-medium flex items-center justify-center gap-2"
+          icon={<Sparkles size={15} />}
         >
-          <Sparkles size={15} />
           AI로 비트 생성
-        </button>
+        </Button>
       ) : (
         <div className="border border-accent-200 dark:border-accent-800 rounded-lg p-3 space-y-2 bg-accent-50/50 dark:bg-accent-900/10">
           <div className="flex items-center gap-2">
@@ -188,21 +190,23 @@ export default function OutlinePanel({ chapterId, chapterWordCount = 0 }: Outlin
             className="w-full text-xs px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-accent-400"
           />
           <div className="flex gap-1.5">
-            <button
+            <Button
+              size="sm"
               onClick={handleGenerate}
-              disabled={isGenerating}
-              className="flex-1 px-3 py-1.5 text-xs bg-accent-600 hover:bg-accent-700 disabled:bg-gray-400 text-white rounded transition flex items-center justify-center gap-1.5 font-medium"
+              loading={isGenerating}
+              icon={<Sparkles size={13} />}
+              className="flex-1"
             >
-              {isGenerating ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
               {isGenerating ? '생성 중...' : '생성 (기존 비트에 추가)'}
-            </button>
-            <button
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
               onClick={() => { setShowGenForm(false); setGenInstruction(''); }}
               disabled={isGenerating}
-              className="px-3 py-1.5 text-xs bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded transition"
             >
               취소
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -233,13 +237,9 @@ export default function OutlinePanel({ chapterId, chapterWordCount = 0 }: Outlin
       )}
 
       {/* Add beat */}
-      <button
-        onClick={addBeat}
-        className="w-full px-3 py-2 text-sm bg-accent-100 dark:bg-accent-900/30 hover:bg-accent-200 dark:hover:bg-accent-900/50 text-accent-600 dark:text-accent-400 rounded-lg transition font-medium flex items-center justify-center gap-2"
-      >
-        <Plus size={16} />
+      <Button variant="soft" fullWidth onClick={addBeat} icon={<Plus size={16} />}>
         비트 추가
-      </button>
+      </Button>
     </div>
   );
 }

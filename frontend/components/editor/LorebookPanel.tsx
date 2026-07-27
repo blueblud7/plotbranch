@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookMarked, Pin, PinOff, User, Globe, FlaskConical, Loader2, Check, X } from 'lucide-react';
 import { lorebookApi, type LoreEntry, type LoreEntityConfig, type LorePreview } from '@/lib/api-client';
 import { toast } from 'sonner';
+import Button from '@/components/ui/Button';
 
 interface LorebookPanelProps {
   projectId: string;
@@ -112,18 +113,24 @@ export default function LorebookPanel({ projectId, chapterContent = '' }: Lorebo
           className="w-full text-xs px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 resize-none focus:outline-none focus:ring-1 focus:ring-accent-400"
         />
         <div className="flex gap-1.5">
-          <button
-            onClick={() => runTest(testText)} disabled={isTesting}
-            className="flex-1 px-2 py-1.5 text-xs bg-accent-600 hover:bg-accent-700 disabled:bg-gray-400 text-white rounded flex items-center justify-center gap-1.5"
+          <Button
+            size="sm"
+            onClick={() => runTest(testText)}
+            loading={isTesting}
+            icon={<FlaskConical size={12} />}
+            className="flex-1"
           >
-            {isTesting ? <Loader2 size={12} className="animate-spin" /> : <FlaskConical size={12} />} 테스트
-          </button>
+            테스트
+          </Button>
           {chapterContent && (
-            <button
+            <Button
+              size="sm"
+              variant="secondary"
               onClick={() => { setTestText(chapterContent.slice(0, 1500)); runTest(chapterContent.slice(0, 1500)); }}
               disabled={isTesting}
-              className="px-2 py-1.5 text-xs bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded"
-            >현재 챕터로</button>
+            >
+              현재 챕터로
+            </Button>
           )}
         </div>
         {preview && (
